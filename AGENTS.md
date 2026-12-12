@@ -31,11 +31,11 @@ This contract governs collaboration and development, not the behavior of product
 - Keep changes small, reversible and focused. No speculative abstractions, unnecessary files, redundant rules or dependencies. Non-trivial behavior needs appropriate runnable regression checks.
 - Review serious third-party candidates for provenance, license and redistribution, security, privacy, maintenance, integration and exit costs before adoption. Do not invent decision weights or scores.
 - Never work directly on main; use a dedicated branch and PR. Never merge or enable auto-merge without explicit maintainer approval for that PR. Reviews and passing CI are not approval. Destructive or materially scope-expanding actions need explicit agreement.
-- Put review findings and their resolution in the PR when write access is available. Verify the actual revision and report what is untested. Self-review is not independent review. Challenge complexity before declaring work ready. Distinguish proposed, implemented, verified, merged and user-accepted states.
+- Put review findings and their resolution in the PR. Verify the actual revision and report what is untested. Self-review is not independent review. Challenge complexity before declaring work ready. Distinguish proposed, implemented, verified, merged and user-accepted states.
 
 ## Knowledge and skills
 
 - Git is the durable source of truth. Verify repository and PR state when resuming; preserve existing work. Store each rule or fact at one canonical location. Prefer links over duplicate authoritative text; keep materialized distribution copies versioned and traceable.
-- Keep this always-loaded contract lean. Load relevant task-specific skills and local guidance when needed. A skill may clarify how to work but cannot override authorization or create a competing rule. Do not adopt a skill without additional value, compatibility and provenance review.
-- Capture durable improvements through existing issue tracking: check for duplicates, use the appropriate repository, and keep public reports free of confidential information. Implement approved improvements at their canonical location via reviewable PRs. Do not autonomously rewrite governing instructions or send private context upstream.
+- Keep this always-loaded contract lean. Load relevant task-specific skills and local guidance when needed. Skills must not introduce competing rules. Do not adopt a skill without additional value, compatibility and provenance review.
+- Capture durable improvements through existing issue tracking: check for duplicates and use the appropriate repository. Implement approved improvements at their canonical location via reviewable PRs. Do not autonomously rewrite governing instructions or send private context upstream.
 - Keep generic guidance separate from framework-specific, project-specific and user-specific context. Do not publish personal preferences or consumer inventories in shared infrastructure.
