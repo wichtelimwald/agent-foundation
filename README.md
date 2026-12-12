@@ -1,2 +1,28 @@
 # agent-foundation
+
 Reusable, vendor-independent rules and skills for AI-assisted development and collaboration.
+
+The foundation is a small, versioned collection of Markdown guidance, not an agent runtime. It favors native Git and open file conventions over mandatory installers, plugins or orchestration layers.
+
+## Documentation
+
+| Location | Purpose |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Always-on operating contract |
+| [docs/decisions/](docs/decisions/) | Decision rationale and consequences; consult when relevant |
+| [NOTICE.md](NOTICE.md) | Provenance, licensing and review status of external influences and adopted material |
+| [LICENSE](LICENSE) | License of original foundation content |
+
+Task-specific skills will be added selectively. They provide methods, not new permissions. Framework and project instructions belong in their owning repositories; personal settings belong in user-owned configuration or appropriately scoped content repositories.
+
+## Distribution status
+
+Native Git is the chosen starting point. The exact materialization and harness layout are not yet validated. The intended result is a consumer-owned, committed snapshot pinned to an upstream revision, with selective skills and locally maintained extensions. No foundation tool should be needed to use an already materialized snapshot.
+
+No installer, hooks, plugins, MCP servers, CI workflow or runtime dependency is introduced by this initial contract.
+
+## Contributing
+
+Use issues for durable improvement proposals and focused PRs for changes. Consult the operating contract and applicable decision records. Use synthetic examples and review the complete payload for confidential information before publishing anything, including draft branches and issues.
+
+License: original foundation content is MIT; third-party material retains its applicable terms.
