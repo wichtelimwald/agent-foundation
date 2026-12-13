@@ -1,6 +1,7 @@
 ---
 name: review
-description: Review code, architecture, documentation, agent instructions and pull requests; evaluate findings and substantiate readiness claims.
+description: Use when reviewing a change, architecture, documentation, agent instructions or a pull request, assessing feedback or verifying readiness.
+license: MIT (see NOTICE.md and licenses/superpowers-MIT.txt for required upstream notices)
 ---
 
 # Review
@@ -24,9 +25,9 @@ Do not reward a smaller diff that removes an explicit safeguard or required beha
 
 ## Findings and follow-up
 
-Number findings. Give severity, exact location, evidence, plausible impact and smallest effective correction; put blockers first. Distinguish defects from suggestions and open questions. For text changes, show the original and proposed wording when useful. Record PR findings and resolutions in the relevant discussion or review thread.
+Number findings. Give severity (for example, blocker, major, minor or nit), exact location, evidence, plausible impact and smallest effective correction; put blockers first. Distinguish defects from suggestions and open questions. For text changes, show the original and proposed wording when useful. Record PR findings and resolutions in the relevant discussion or review thread.
 
-On receiving feedback, inspect the actual issue before applying a suggestion. Explain disagreements with evidence; ask about unresolved material choices. Preserve rejected suggestions as unchanged. Group related approved corrections, verify the affected class of cases, and document each resolution.
+On receiving feedback, inspect the actual issue before applying a suggestion. Clarify unclear items before implementing related changes. Explain disagreements with evidence; ask about unresolved material choices. Leave rejected suggestions unapplied and document why. Group related approved corrections, verify the affected class of cases, and document each resolution.
 
 ## Readiness
 

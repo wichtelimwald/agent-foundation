@@ -1,6 +1,7 @@
 ---
 name: decision-making
-description: Clarify material choices, ambiguous requirements and trade-offs; stress-test a proposal and record accepted decisions.
+description: Use when clarifying material choices, ambiguous requirements or trade-offs, challenging a proposal or recording an accepted decision.
+license: MIT
 ---
 
 # Decision-making
@@ -13,7 +14,7 @@ description: Clarify material choices, ambiguous requirements and trade-offs; st
 4. For coupled decisions, expose the dependency rather than assuming an answer. For trivial reversible details, proceed within the agreed scope. Do not turn a small clarification into a design interview.
 5. Where terminology matters, use concrete cases and counterexamples to distinguish overloaded terms; check them against existing definitions and implementation. Record a durable definition only when useful, using the project's existing documentation.
 
-Agree substantive requirements before selecting an artifact structure or implementation. Use the technology-evaluation skill for substantive technical comparisons.
+Agree substantive requirements before selecting an artifact structure or implementation. For substantive technical comparisons, assess credible alternatives against constraints and evidence; consult technology-evaluation if available.
 
 ## Record consequential decisions
 
@@ -21,6 +22,7 @@ Use the project's existing decision record convention. A useful record contains:
 
 - Context: problem, constraints and status.
 - Decision: the accepted choice and scope.
+- Rationale: why the choice best meets the stated constraints.
 - Alternatives: credible options and why they were not selected.
 - Consequences: benefits, costs, risks, remaining uncertainty.
 - Reconsideration: what evidence or changed circumstances could reopen the choice.

@@ -1,6 +1,7 @@
 ---
 name: technology-evaluation
-description: Compare frameworks, libraries, tools, services and architecture options using current evidence, hard constraints and explicit trade-offs.
+description: Use when selecting or comparing tools, libraries, frameworks, services or architectures; evaluate evidence, hard constraints and trade-offs before adoption.
+license: MIT
 ---
 
 # Technology evaluation
@@ -26,4 +27,4 @@ Select decision-specific criteria. Agree subjective weights before applying a we
 
 Prototype only decision-changing unknowns. Keep evaluation isolated, use synthetic inputs and respect the operating contract's execution and disclosure gates. Test the actual version, expected deployment and integration with existing choices.
 
-Recommend the simplest viable option, explain what it gains and sacrifices, and state when another option would be better. Include lifecycle cost and reversibility for a custom solution. Record the consequential choice using the decision-making skill; distinguish a candidate, a successful experiment and an approved dependency.
+Recommend the simplest viable option, explain what it gains and sacrifices, and state when another option would be better. Include lifecycle cost and reversibility for a custom solution. Record the consequential choice with rationale, alternatives, consequences and reconsideration conditions; consult decision-making if available. Distinguish a candidate, a successful experiment and an approved dependency.

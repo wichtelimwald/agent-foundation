@@ -19,7 +19,7 @@ Before adding actual external material, record its exact source revision and pat
 
 ## Adapted methods
 
-Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses/superpowers-MIT.txt). The reviewed tree above contains the following sources. The foundation versions are shortened, rewritten adaptations; they omit mandatory rituals and external tooling, preserve evidence and root-cause investigation, and remain subject to the operating contract.
+Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses/superpowers-MIT.txt). Distributed subsets must include the root `LICENSE`, applicable provenance entries from `NOTICE.md` (or the full register), and all applicable full upstream license and copyright notices. Subsets containing `development`, `review` or `systematic-debugging` must include `licenses/superpowers-MIT.txt`. The reviewed tree above contains the following sources. The foundation versions are shortened, rewritten adaptations; they omit mandatory rituals and external tooling, preserve evidence and root-cause investigation, and remain subject to the operating contract.
 
 | Upstream path | Blob SHA | Foundation destination / modification |
 | --- | --- | --- |
@@ -27,5 +27,7 @@ Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses
 | `skills/test-driven-development/SKILL.md` | `46838cc9e893c06259e3bdad0fc2425b36242f15` | `skills/development/SKILL.md`: proportionate test-first and regression evidence without forced deletion |
 | `skills/receiving-code-review/SKILL.md` | `950da7b74bf6dbed6b8726d12ddadd65a9f5fda7` | `skills/review/SKILL.md`: evaluate feedback and document accepted corrections |
 | `skills/verification-before-completion/SKILL.md` | `7d45333cc4a49c57a80df6c1fe2fa777a207afbc` | `skills/review/SKILL.md`: claims scoped to actual evidence and revision |
+
+Additional Superpowers influences (ideas only): `skills/systematic-debugging/condition-based-waiting.md` (blob `70994f777c586f7d4c43033aac34c7cf0da6688b`) informs condition-based tests in development; `skills/systematic-debugging/root-cause-tracing.md` (blob `0e72e8f9566b7ef85e814633d1feacad9d0c5868`) informs tracing in systematic debugging.
 
 Decision-making also draws on the design-dependency and terminology ideas in Matt Pocock's `skills/productivity/grilling/SKILL.md` (blob `bfbc297f16d840487f8682b91d40cd8004b1f8ce`) and `skills/engineering/domain-modeling/SKILL.md` (blob `310b16e0b7147a1f566921273829574c11e02b39`) at the reviewed tree above; inspiration only, no source text or mandatory workflow imported. Continuity uses small-step and resumption principles from i-have-adhd, not its hooks or runtime. No upstream tooling or execution is approved by these entries. Generic skill content is proposed for review; harness behavior is not yet validated.

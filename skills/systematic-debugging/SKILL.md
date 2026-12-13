@@ -1,6 +1,7 @@
 ---
 name: systematic-debugging
-description: Investigate bugs, unexpected behavior, build failures, regressions and performance problems before choosing a corrective change.
+description: Use when tests or CI fail, a build breaks, behavior is unexpected, performance regresses or a fix fails; investigate root cause before correction.
+license: MIT (see NOTICE.md and licenses/superpowers-MIT.txt for required upstream notices)
 ---
 
 # Systematic debugging
@@ -21,6 +22,6 @@ State a concrete hypothesis, the evidence supporting it and an observation that 
 
 ## 4. Correct and verify
 
-Once the cause is supported, reproduce it with a regression check where practical, then use development for a focused correction. Verify the original symptom and affected sibling paths. Distinguish a confirmed fix from a mitigation or an unconfirmed explanation.
+Once the cause is supported, make a focused correction; consult development if available. For non-trivial behavior, use runnable regression checks that detect the original failure and pass after correction. Report any required evidence gap rather than claiming readiness without maintainer agreement. Verify the original symptom and affected sibling paths. Distinguish a confirmed fix from a mitigation or an unconfirmed explanation.
 
-If evidence remains insufficient, record what is known, what was ruled out and the smallest next investigation. Repeated failed fixes are a reason to reassess assumptions, boundaries and architecture rather than repeat the same approach. Discuss material changes before expanding scope. If urgent containment is necessary, make its temporary nature and authorization explicit; do not present containment as root-cause resolution.
+If evidence remains insufficient, record what is known, what was ruled out and the smallest next investigation. If corrective attempts repeatedly fail or expose new problems elsewhere, stop applying fixes, reassess assumptions, boundaries and architecture, and discuss the evidence with the maintainer before another fix attempt. Discuss material changes before expanding scope. If urgent containment is necessary, make its temporary nature and authorization explicit; do not present containment as root-cause resolution.
