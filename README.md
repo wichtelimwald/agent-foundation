@@ -13,7 +13,7 @@ The foundation is a small, versioned collection of Markdown guidance, not an age
 | [NOTICE.md](NOTICE.md) | Provenance, licensing and review status of external influences and adopted material |
 | [LICENSE](LICENSE) | License of original foundation content |
 
-Task-specific skills will be added selectively. They provide methods, not new permissions. Framework and project instructions belong in their owning repositories; personal settings belong in user-owned configuration or appropriately scoped content repositories.
+Task-specific skills in [skills/](skills/) provide methods, not new permissions. Select only what the task needs: decision-making, technology-evaluation, development, systematic-debugging, review or continuity. Framework and project instructions belong in their owning repositories; personal settings belong in user-owned configuration or appropriately scoped content repositories.
 
 ## Distribution status
 
