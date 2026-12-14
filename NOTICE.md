@@ -1,6 +1,6 @@
 # Provenance and third-party notices
 
-Original foundation content is licensed under the root MIT license. The operating contract and generic skills use original wording and selectively adapt upstream methods. Selected standalone upstream Markdown skills are included as documented below. No executable components or third-party assets are included.
+Original foundation content is licensed under the root MIT license. The operating contract and generic skills use original wording and selectively adapt upstream methods. Selected upstream Markdown guidance is included unchanged as a reference or in adapted skills as documented below. No executable components or third-party assets are included.
 
 The following public sources informed the design. The listed review references identify upstream snapshots inspected during evaluation; they are not claims about the exact historical version that first inspired a principle.
 
@@ -9,10 +9,10 @@ The following public sources informed the design. The listed review references i
 | [Caveman](https://github.com/JuliusBrussee/caveman) | tree `c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97` | Apache-2.0; historical MIT portions | Concise communication; inspiration only |
 | [i-have-adhd](https://github.com/ayghri/i-have-adhd) | tree `658a9d0ff51e087300d864d8fa3569426337f997` | MIT | Bounded steps and clear progress; inspiration only |
 | [Matt Pocock skills](https://github.com/mattpocock/skills) | tree `de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e` | MIT | Decision clarification and recording; inspiration only |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | commit `e3ba2aa6f1e6f0bc4d69eb09c9f0d0a93af56156` | MIT | Simplicity and complexity review; ponytail-audit unchanged (see below) |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | commit `c01848810e995f356b91dfcf5d1d24fa8c5dda67` | MIT | Simplicity and quality review; unchanged optional reference (see below) |
 | [Superpowers](https://github.com/obra/superpowers) | tree `22f0b463e7a5e579904dd6211a520321035526f7` | MIT | Evidence-based development and review; adapted methods (see below) |
 | [Sol Advisor](https://github.com/DannyMac180/sol-advisor) | tree `37b75cad535abdd46531f0227483a8842d045ab8` | MIT | Selective delegation; inspiration only |
-| [Emil Kowalski skills](https://github.com/emilkowalski/skills) | commit `85e8e2363b713506e1d5b6e07a0eb2da66be1bc3` | MIT | Apple-style web UI design; apple-design unchanged (see below) |
+| [Emil Kowalski skills](https://github.com/emilkowalski/skills) | commit `8660acef2380863cd8a6f40febd208e4f396d0d2` | MIT | Apple-inspired web UI design; adapted (see below) |
 | [ECC](https://github.com/affaan-m/ECC) | commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` | MIT | Accessibility and agent runtime security; adapted (see below) |
 
 License texts were inspected at the listed references. This is not a blanket license, security or execution clearance for those projects.
@@ -32,17 +32,17 @@ Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses
 
 Additional Superpowers influences (ideas only): `skills/systematic-debugging/condition-based-waiting.md` (blob `70994f777c586f7d4c43033aac34c7cf0da6688b`) informs condition-based tests in development; `skills/systematic-debugging/root-cause-tracing.md` (blob `0e72e8f9566b7ef85e814633d1feacad9d0c5868`) informs tracing in systematic debugging.
 
-Decision-making also draws on the design-dependency and terminology ideas in Matt Pocock's `skills/productivity/grilling/SKILL.md` (blob `bfbc297f16d840487f8682b91d40cd8004b1f8ce`) and `skills/engineering/domain-modeling/SKILL.md` (blob `310b16e0b7147a1f566921273829574c11e02b39`) at the reviewed tree above; inspiration only, no source text or mandatory workflow imported. Continuity uses small-step and resumption principles from i-have-adhd, not its hooks or runtime. No upstream tooling or execution is approved by these entries. Generic skill content has undergone agent review; harness behavior is not yet validated.
+Decision-making also draws on the design-dependency and terminology ideas in Matt Pocock's `skills/productivity/grilling/SKILL.md` (blob `bfbc297f16d840487f8682b91d40cd8004b1f8ce`) and `skills/engineering/domain-modeling/SKILL.md` (blob `310b16e0b7147a1f566921273829574c11e02b39`) at the reviewed tree above; inspiration only, no source text or mandatory workflow imported. Continuity uses small-step and resumption principles from i-have-adhd, not its hooks or runtime. No upstream tooling or execution is approved by these entries. The generic skill content underwent independent agent review in PR #3 (not human review); harness behavior is not yet validated.
 
-## Optional skills
+## Optional methods and skills
 
-The following standalone SKILL.md files are proposed for inclusion and subject to review. Paths are identical in the pinned source and the foundation. Only the listed Markdown skills and their license notices are included; no upstream bundle, auxiliary tooling, executable files, hooks or services are installed or approved. Code examples are guidance, not verified implementations.
+The following pinned material provides additional task-specific guidance. No upstream bundle, auxiliary tooling, executable files, hooks or services are installed or approved. Code examples are guidance, not verified implementations. See PR #5 for content review and admission evidence.
 
 | Skill / source path | Upstream blob SHA | Adoption / purpose | Required upstream license |
 | --- | --- | --- | --- |
-| `skills/ponytail-audit/SKILL.md` | `5582d10335daff5b5947f9b77927fbc97f2047f3` | Unchanged; report-only complexity audit | [Ponytail MIT, Copyright (c) 2026 DietrichGebert](licenses/ponytail-MIT.txt) |
-| `skills/apple-design/SKILL.md` | `adf68c517f2d7d2781587d619de07f4de286da57` | Unchanged; web UI and motion design derived from Apple design talks | [MIT, Copyright (c) 2026 Emil Kowalski](licenses/apple-design-MIT.txt) |
+| `skills/ponytail-audit/SKILL.md` | `ff9a95480700600fe2664d2d0906a4d750b2da0b` | Unchanged at `skills/review/references/ponytail-audit.md`; optional deeper quality/complexity audit, subordinate to the independent review method | [Ponytail MIT, Copyright (c) 2026 DietrichGebert](licenses/ponytail-MIT.txt) |
+| `skills/apple-design/SKILL.md` | `01ef389f3c0b7c437598873d268ccde3654a1494` | Adapted; retain interaction, motion, materials and typography methods; remove mandatory response ritual, dependency prescriptions, unsafe preference examples, unverified quotes/values and dangling references; independent guidance, not affiliated with or endorsed by Apple | [MIT, Copyright (c) 2026 Emil Kowalski](licenses/apple-design-MIT.txt) |
 | `skills/accessibility/SKILL.md` | `f0a08a25b7591fcdec69bd2d26e55bf103789886` | Adapted; distinguish WCAG A/AA/AAA criteria, exceptions and native guidance, retain correct iOS announcements, remove unrelated skill references, strengthen verification | [ECC MIT, Copyright (c) 2026 Affaan Mustafa](licenses/ecc-MIT.txt) |
-| `skills/agent-security-hardening/SKILL.md` | `726cd3e2e01e7b03103c98639585868dd3afc392` | Adapted; generic runtime trust boundaries and enforcement checks, without issue-specific limits, code snippets or ECC dependencies | [ECC MIT, Copyright (c) 2026 Affaan Mustafa](licenses/ecc-MIT.txt) |
+| `skills/agent-security-hardening/SKILL.md` | `726cd3e2e01e7b03103c98639585868dd3afc392` | Adapted; generic runtime trust boundaries and enforcement checks, including irreversible-action confirmation, credential and containment safeguards, without issue-specific limits, code snippets or ECC dependencies | [ECC MIT, Copyright (c) 2026 Affaan Mustafa](licenses/ecc-MIT.txt) |
 
-For selective distribution, include the corresponding full upstream license in this table in addition to the root license and applicable provenance. Unchanged skills are preserved byte-for-byte; the governing contract takes precedence over their invocation, output and implementation preferences. No recommendation of an additional dependency authorizes its installation. Runtime behavior, individual code examples, and actual license carry-through have not been tested; vendor-source review does not certify third-party claims or all quoted source material.
+For selective distribution, include the corresponding full upstream license in this table in addition to the root license and applicable provenance. A review subset containing the optional Ponytail reference must include `licenses/ponytail-MIT.txt`; the review method also works without that reference. Unchanged reference content is preserved verbatim; the governing contract and review method take precedence over upstream invocation, output and implementation preferences. No recommendation of an additional dependency authorizes its installation. Runtime behavior, individual code examples, and actual license carry-through have not been tested; vendor-source review does not certify third-party claims or all quoted source material.

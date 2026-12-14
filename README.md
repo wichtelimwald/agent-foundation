@@ -15,7 +15,7 @@ The foundation is a small, versioned collection of Markdown guidance, not an age
 
 Task-specific skills in [skills/](skills/) provide methods, not new permissions. Load only the skills relevant to the task. Generic skills: decision-making, technology-evaluation, development, systematic-debugging, review and continuity. Cross-references are optional; preserve the required outcome even when a related skill is absent. Framework and project instructions belong in their owning repositories; personal settings belong in user-owned configuration or appropriately scoped content repositories.
 
-Optional skills (select for the relevant domain): `ponytail-audit` for read-only complexity audits, `apple-design` for web interface design and motion, `accessibility` for accessible interfaces, and `agent-security-hardening` for runtime trust boundaries. Upstream guidance remains subject to AGENTS.md; examples and tool or dependency suggestions do not grant permissions. A complexity audit is not a substitute for correctness or security review.
+Optional skills (select for the relevant domain): `apple-design` for web interface design and motion, `accessibility` for accessible interfaces, and `agent-security-hardening` for runtime trust boundaries. The generic review skill can optionally consult a pinned Ponytail Audit reference for deeper repository-wide audits; it remains independently usable. Upstream guidance remains subject to AGENTS.md; examples and tool or dependency suggestions do not grant permissions. A complexity audit is not a substitute for correctness or security review.
 
 ## Distribution status
 
