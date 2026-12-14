@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when tests or CI fail, a build breaks, behavior is unexpected, performance regresses or a fix fails; investigate root cause before correction.
+description: Use when investigating bugs, regressions, performance problems, failing tests or CI, build failures, unexpected behavior or unsuccessful fixes; find the root cause before correction.
 license: MIT (see NOTICE.md and licenses/superpowers-MIT.txt for required upstream notices)
 ---
 
