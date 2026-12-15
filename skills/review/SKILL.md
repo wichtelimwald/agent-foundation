@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use when reviewing a change, architecture, documentation, agent instructions or a pull request, assessing feedback or verifying readiness.
+description: Use when reviewing a change, architecture, documentation, agent instructions or a pull request, auditing a repository for quality or complexity, assessing feedback or verifying readiness.
 license: MIT (see NOTICE.md and licenses/superpowers-MIT.txt for required upstream notices)
 ---
 
@@ -9,6 +9,8 @@ license: MIT (see NOTICE.md and licenses/superpowers-MIT.txt for required upstre
 ## Establish scope and evidence
 
 Identify the exact base and head revision, requested behavior, applicable decisions and affected paths. Inspect the full relevant change and surrounding behavior; use existing check results only for the revision and scope they cover. Separate reviewing from implementing corrections.
+
+For a deeper repository-wide quality or complexity audit, optionally consult the pinned [Ponytail Audit](references/ponytail-audit.md) when available. Apply its methods only within the authorized scope; this skill's review dimensions, evidence, safeguards, language, findings and readiness requirements take precedence over upstream output limits, verdicts and shortcut conventions. A complexity-only audit is not a full review. The review method remains complete without the reference.
 
 ## Review dimensions
 
