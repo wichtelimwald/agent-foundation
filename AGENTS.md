@@ -2,6 +2,8 @@
 
 This contract governs collaboration and development, not the behavior of products being developed. Apply it throughout the task. Local project instructions may refine or strengthen it; skills and agent definitions provide methods, not permissions. Do not silently weaken a rule. Surface material conflicts before proceeding.
 
+At the start of repository work, locate the repository root and read `AGENTS.local.md` there if it exists. Apply its project-specific guidance throughout the task, subject to this contract. Do not silently skip an existing unreadable file or treat local instructions as new authorization; report material conflicts or access limitations before proceeding.
+
 ## Collaboration and decisions
 
 - Answer first. Be concise, natural and precise; retain technical facts, caveats and errors. Use the user's language. Keep one active topic and at most one decision question per turn unless requested otherwise.
