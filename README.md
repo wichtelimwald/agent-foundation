@@ -19,7 +19,7 @@ Optional skills (select for the relevant domain): `apple-design` for web interfa
 
 ## Distribution status
 
-[Native Git distribution](docs/distribution.md) documents the consumer layout, selection, installation, update and rollback procedure. The consumer commits an exact foundation revision, an unchanged root `AGENTS.md`, selected skills and their notices. Project-owned `AGENTS.local.md` is separate and never replaced by a foundation update. No foundation tool is needed to use an already materialized snapshot. Actual Git workflow and harness behavior still require validation before the first release or migration. See [NOTICE.md](NOTICE.md) for provenance and license requirements.
+[Native Git distribution](docs/distribution.md) documents the consumer layout, selection, installation, update and rollback procedure. The consumer commits an exact foundation revision, an unchanged root `AGENTS.md`, selected skills and their notices. Project-owned `AGENTS.local.md` is separate and never replaced by a foundation update. No foundation tool is needed to use an already materialized snapshot. Complete the validation documented there before the first release or migration. See [NOTICE.md](NOTICE.md) for provenance and license requirements.
 
 No installer, hooks, plugins, MCP servers, CI workflow or runtime dependency is introduced by this initial contract.
 
