@@ -1,6 +1,6 @@
 # Native Git distribution
 
-Status: documented procedure; not yet exercised in synthetic consumers or validated in target harnesses. See [ADR 0005](decisions/0005-native-git-distribution.md) for the decision and alternatives. Release tags and consumer migration follow successful validation, not this document alone.
+Status: locally exercised with synthetic SHA-1 and SHA-256 consumers; live source retrieval, manual usability and actual harness behavior are not yet validated. See [phase 6 evidence and remaining checks](https://github.com/wichtelimwald/agent-foundation/issues/8) and [ADR 0005](decisions/0005-native-git-distribution.md). Release tags and consumer migration follow successful validation, not this document alone.
 
 ## Consumer layout
 
@@ -145,7 +145,7 @@ git -C "$SOURCE" hash-object --no-filters -- "$TEMP/consumer-blob"
 git -C "$SOURCE" hash-object --no-filters -- "$PWD/AGENTS.md"
 ```
 
-Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. Accept a worktree-only mismatch only after verifying that it is an expected line-ending conversion (for example `core.autocrlf` or `eol` attributes) that preserves the actual guidance; record it instead of editing the file. Stop on any unexplained difference. This check is documented, not yet exercised.
+Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. Accept a worktree-only mismatch only after verifying that it is an expected line-ending conversion (for example `core.autocrlf` or `eol` attributes) that preserves the actual guidance; record it instead of editing the file. Stop on any unexplained difference. This check has been exercised in local synthetic consumers; see the phase 6 evidence linked above.
 
 ## Update an existing snapshot
 
