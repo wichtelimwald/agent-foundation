@@ -32,11 +32,11 @@ Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses
 
 Additional Superpowers influences (ideas only): `skills/systematic-debugging/condition-based-waiting.md` (blob `70994f777c586f7d4c43033aac34c7cf0da6688b`) informs condition-based tests in development; `skills/systematic-debugging/root-cause-tracing.md` (blob `0e72e8f9566b7ef85e814633d1feacad9d0c5868`) informs tracing in systematic debugging.
 
-Decision-making also draws on the design-dependency and terminology ideas in Matt Pocock's `skills/productivity/grilling/SKILL.md` (blob `bfbc297f16d840487f8682b91d40cd8004b1f8ce`) and `skills/engineering/domain-modeling/SKILL.md` (blob `310b16e0b7147a1f566921273829574c11e02b39`) at the reviewed tree above; inspiration only, no source text or mandatory workflow imported. Continuity uses small-step and resumption principles from i-have-adhd, not its hooks or runtime. No upstream tooling or execution is approved by these entries. The generic skill content underwent independent agent review in PR #3 (not human review); harness behavior is not yet validated.
+Decision-making also draws on the design-dependency and terminology ideas in Matt Pocock's `skills/productivity/grilling/SKILL.md` (blob `bfbc297f16d840487f8682b91d40cd8004b1f8ce`) and `skills/engineering/domain-modeling/SKILL.md` (blob `310b16e0b7147a1f566921273829574c11e02b39`) at the reviewed tree above; inspiration only, no source text or mandatory workflow imported. Continuity uses small-step and resumption principles from i-have-adhd, not its hooks or runtime. No upstream tooling or execution is approved by these entries. The generic skill content underwent independent agent review in [PR #3](https://github.com/wichtelimwald/agent-foundation/pull/3) (not human review); harness behavior is not yet validated.
 
 ## Optional methods and skills
 
-The following pinned material provides additional task-specific guidance. No upstream bundle, auxiliary tooling, executable files, hooks or services are installed or approved. Code examples are guidance, not verified implementations. See PR #5 for content review and admission evidence.
+The following pinned material provides additional task-specific guidance. No upstream bundle, auxiliary tooling, executable files, hooks or services are installed or approved. Code examples are guidance, not verified implementations. See [PR #5](https://github.com/wichtelimwald/agent-foundation/pull/5) for content review and admission evidence.
 
 | Skill / source path | Upstream blob SHA | Adoption / purpose | Required upstream license |
 | --- | --- | --- | --- |

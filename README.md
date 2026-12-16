@@ -19,7 +19,7 @@ Optional skills (select for the relevant domain): `apple-design` for web interfa
 
 ## Distribution status
 
-Native Git is the chosen starting point. The exact materialization and harness layout are not yet validated. The intended result is a consumer-owned, committed snapshot pinned to an upstream revision, with selective skills and locally maintained extensions. No foundation tool should be needed to use an already materialized snapshot. Every distributed subset must carry the applicable full license and provenance notices described in [NOTICE.md](NOTICE.md).
+[Native Git distribution](docs/distribution.md) documents the consumer layout, selection, installation, update and rollback procedure. The consumer commits an exact foundation revision, an unchanged root `AGENTS.md`, selected skills and their notices. Project-owned `AGENTS.local.md` is separate and never replaced by a foundation update. No foundation tool is needed to use an already materialized snapshot. Actual Git workflow and harness behavior still require validation before the first release or migration. See [NOTICE.md](NOTICE.md) for provenance and license requirements.
 
 No installer, hooks, plugins, MCP servers, CI workflow or runtime dependency is introduced by this initial contract.
 
