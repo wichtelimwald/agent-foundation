@@ -47,7 +47,7 @@ List only adapters owned by the distribution. A CLAUDE.md containing additional 
 ## Initial materialization
 
 1. In the consumer, inspect the current branch, status and applicable instructions. Agree on the source revision, selected skills and any migration of existing local rules. Use a clean worktree on a dedicated branch from the intended base. Never work directly on main.
-2. Check the actual filesystem and Git index for all proposed destinations, including ignored and untracked entries, symlinks, parent directories and existing adapters. Stop on conflicts or unexplained files; do not overwrite or follow a destination symlink. In particular, migrate existing project instructions to AGENTS.local.md only with agreement and preserve their substance. An existing AGENTS.md or CLAUDE.md, including a symlink between them (for example `AGENTS.md -> CLAUDE.md`), is such a migration case: land the agreed migration and removal first; never copy over it.
+2. Check the actual filesystem and Git index for all proposed destinations, including ignored and untracked entries, symlinks, parent directories and existing adapters. Stop on conflicts or unexplained files; do not overwrite or follow a destination symlink. In particular, migrate existing project instructions to AGENTS.local.md only with agreement and preserve their substance. Resolve an existing AGENTS.md through an agreed migration before copying. A symlink between AGENTS.md and CLAUDE.md in either direction must be resolved explicitly without losing local rules. Preserve a regular project-owned CLAUDE.md as described in step 6; do not remove or overwrite it as part of the managed copy.
 3. Use a temporary bare clone of the approved source outside the consumer worktree. Keep all source Git operations in that clone: consumer and foundation need not share an object format, and the consumer object store does not acquire foundation history. No checkout or permanent additional repository is needed. Verify the exact commit against the agreed revision; if using a release tag, resolve it and compare with that same revision. Inspect the selected source trees and license files before materializing: only intended regular Markdown/notice files, no executable extensions, unexpected symlinks, submodules or archive substitutions. Review the content and any new dependencies or permissions before adoption.
 
 Example commands (POSIX shell, run individually and stop if a command fails; placeholders must be replaced with actual approved values):
@@ -58,7 +58,7 @@ git switch -c docs/foundation-install
 
 REV='<approved full commit ID>'
 TEMP=$(mktemp -d)
-# Confirm TEMP is outside the consumer worktree.
+# Confirm TEMP is absolute and outside the consumer worktree.
 SOURCE="$TEMP/foundation.git"
 git clone --bare --no-tags https://github.com/wichtelimwald/agent-foundation.git "$SOURCE"
 # If the agreed commit is not already in the clone, fetch that exact ID or approved ref there.
@@ -79,7 +79,7 @@ tar -tf "$TEMP/source.tar"
 tar -xf "$TEMP/source.tar" -C "$STAGE"
 ```
 
-5. After the destination checks, copy AGENTS.md to the root, the license/notice files to .agents/foundation/, and each selected skill directory to .agents/skills/. Recheck that each file and directory destination is absent (neither an existing entry nor a dangling symlink) immediately before copying it, and that parent directories are real directories, not symlinks. If a check fails, stop: `cp` writes through a destination symlink, and `cp -R` into an existing directory can silently nest the source. Never remove an unexpected leftover to make the check pass. For this example with absent managed destinations:
+5. After the destination checks, copy AGENTS.md to the root, the license/notice files to .agents/foundation/, and each selected skill directory to .agents/skills/. Recheck existing ancestors before creating directories; parent directories must be real directories, not symlinks. Recheck that each file and directory destination is absent (neither an existing entry nor a dangling symlink) immediately before copying it. If a check fails, stop: `cp` writes through a destination symlink, and `cp -R` into an existing directory can silently nest the source. Never remove an unexpected leftover to make the check pass. For this example with absent managed destinations:
 
 ```sh
 mkdir -p .agents/foundation .agents/skills
@@ -139,12 +139,13 @@ Hash every file in the source clone's object format, so the consumer's format do
 # Expected blob ID and mode:
 git -C "$SOURCE" ls-tree "$REV" -- AGENTS.md
 # Staged (or committed) consumer bytes, the authoritative copy:
-git cat-file blob :AGENTS.md | git -C "$SOURCE" hash-object --no-filters --stdin
+git cat-file blob :AGENTS.md > "$TEMP/consumer-blob"
+git -C "$SOURCE" hash-object --no-filters -- "$TEMP/consumer-blob"
 # Staging-directory or worktree bytes:
 git -C "$SOURCE" hash-object --no-filters -- "$PWD/AGENTS.md"
 ```
 
-Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. A worktree-only mismatch can be legitimate checkout conversion (for example `core.autocrlf` or `eol` attributes); record it instead of editing the file. This check is documented, not yet exercised.
+Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. Accept a worktree-only mismatch only after verifying that it is an expected line-ending conversion (for example `core.autocrlf` or `eol` attributes) that preserves the actual guidance; record it instead of editing the file. Stop on any unexplained difference. This check is documented, not yet exercised.
 
 ## Update an existing snapshot
 
@@ -185,7 +186,7 @@ The file layout is based on the documented conventions, not a claim of tested be
 
 Test two synthetic consumers (one SHA-1 and one SHA-256, with the available Git versions), and the actual target harness versions:
 
-- Source clone format negotiation, exact-revision access and isolation from the consumer object store; reproducible selection, updates, removal of obsolete files, ignored/untracked leftovers, dangling symlinks, drift, byte/mode equality, archive and checkout attributes, license carry-through and rollback including separately landed migrations. Consider a tree-ID comparison only if evidence shows meaningful simplification for compatible formats without weakening worktree and cross-format checks. Record whether manual runs skipped or misapplied checks; if they did, compare a small reviewed script against further prose before release.
+- Source clone format negotiation, exact-revision access and isolation from the consumer object store; reproducible selection, updates, removal of obsolete files, ignored/untracked leftovers, dangling symlinks, drift, byte/mode equality, archive and checkout attributes, license carry-through and rollback including separately landed migrations. Record the temporary source clone's cost and whether manual runs skipped or misapplied checks; if they did, compare a small reviewed script against further prose before release.
 - Local-rule read before work (present, absent, unreadable and conflicting cases), nested repositories/submodules and direct repository-tool sessions. Verify adapter behavior, supported checkout types and project-owned imports. Evaluate whether an explicit local-file import improves reliability without absent-file failures or duplicate loading; do not add it by default.
 - Selected vs unselected skills; Ponytail reference not discovered or triggered separately, review with and without the reference, and precedence over upstream output caps, verdicts and repository shortcut comments. Confirm that material findings and safeguards are retained and no unauthorized actions occur.
 
