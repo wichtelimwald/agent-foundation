@@ -47,7 +47,7 @@ List only adapters owned by the distribution. A CLAUDE.md containing additional 
 ## Initial materialization
 
 1. In the consumer, inspect the current branch, status and applicable instructions. Agree on the source revision, selected skills and any migration of existing local rules. Use a clean worktree on a dedicated branch from the intended base. Never work directly on main.
-2. Check the actual filesystem and Git index for all proposed destinations, including ignored and untracked entries, symlinks, parent directories and existing adapters. Stop on conflicts or unexplained files; do not overwrite or follow a destination symlink. In particular, migrate existing project instructions to AGENTS.local.md only with agreement and preserve their substance.
+2. Check the actual filesystem and Git index for all proposed destinations, including ignored and untracked entries, symlinks, parent directories and existing adapters. Stop on conflicts or unexplained files; do not overwrite or follow a destination symlink. In particular, migrate existing project instructions to AGENTS.local.md only with agreement and preserve their substance. An existing AGENTS.md or CLAUDE.md, including a symlink between them (for example `AGENTS.md -> CLAUDE.md`), is such a migration case: land the agreed migration and removal first; never copy over it.
 3. Use a temporary bare clone of the approved source outside the consumer worktree. Keep all source Git operations in that clone: consumer and foundation need not share an object format, and the consumer object store does not acquire foundation history. No checkout or permanent additional repository is needed. Verify the exact commit against the agreed revision; if using a release tag, resolve it and compare with that same revision. Inspect the selected source trees and license files before materializing: only intended regular Markdown/notice files, no executable extensions, unexpected symlinks, submodules or archive substitutions. Review the content and any new dependencies or permissions before adoption.
 
 Example commands (POSIX shell, run individually and stop if a command fails; placeholders must be replaced with actual approved values):
@@ -68,7 +68,7 @@ git -C "$SOURCE" ls-tree -r "$REV" -- AGENTS.md LICENSE NOTICE.md licenses skill
 
 If the commit is missing from the clone, use `git -C "$SOURCE" fetch --no-tags origin "$REV"`. If direct commit fetching is unavailable, fetch the agreed ref explicitly in that clone and verify that `FETCH_HEAD^{commit}` resolves to REV. When a release tag is specified, fetch that tag explicitly and make the same check. Never substitute whatever is currently on upstream main. A source tree with unexpected modes or contents needs review before continuing.
 
-4. Prepare an isolated staging directory inside TEMP, outside the consumer worktree. The following example exports only the chosen paths from the verified source clone. Inspect archive contents before extraction; verify the complete extracted inventory and file bytes against the source tree and blobs (archive attributes can omit or substitute content). Do not execute anything from the archive.
+4. Prepare an isolated staging directory inside TEMP, outside the consumer worktree. The following example exports only the chosen paths from the verified source clone. Inspect archive contents before extraction; verify the complete extracted inventory and file bytes against the source tree and blobs with the [byte check](#byte-check) (archive attributes or conversion settings can omit, substitute or convert content). Do not execute anything from the archive.
 
 ```sh
 STAGE="$TEMP/snapshot"
@@ -79,12 +79,16 @@ tar -tf "$TEMP/source.tar"
 tar -xf "$TEMP/source.tar" -C "$STAGE"
 ```
 
-5. After the destination checks, copy AGENTS.md to the root, the license/notice files to .agents/foundation/, and each selected skill directory to .agents/skills/. Recheck that each directory destination is absent (neither an existing entry nor a dangling symlink) immediately before copying it. If a check fails, stop; `cp -R` into an existing directory can silently nest the source. Never remove an unexpected leftover to make the check pass. For this example with absent managed destinations:
+5. After the destination checks, copy AGENTS.md to the root, the license/notice files to .agents/foundation/, and each selected skill directory to .agents/skills/. Recheck that each file and directory destination is absent (neither an existing entry nor a dangling symlink) immediately before copying it, and that parent directories are real directories, not symlinks. If a check fails, stop: `cp` writes through a destination symlink, and `cp -R` into an existing directory can silently nest the source. Never remove an unexpected leftover to make the check pass. For this example with absent managed destinations:
 
 ```sh
 mkdir -p .agents/foundation .agents/skills
-cp "$STAGE/AGENTS.md" AGENTS.md
-cp "$STAGE/LICENSE" "$STAGE/NOTICE.md" .agents/foundation/
+test ! -e AGENTS.md && test ! -L AGENTS.md && \
+  cp "$STAGE/AGENTS.md" AGENTS.md
+test ! -e .agents/foundation/LICENSE && test ! -L .agents/foundation/LICENSE && \
+  cp "$STAGE/LICENSE" .agents/foundation/LICENSE
+test ! -e .agents/foundation/NOTICE.md && test ! -L .agents/foundation/NOTICE.md && \
+  cp "$STAGE/NOTICE.md" .agents/foundation/NOTICE.md
 test ! -e .agents/foundation/licenses && test ! -L .agents/foundation/licenses && \
   cp -R "$STAGE/licenses" .agents/foundation/licenses
 test ! -e .agents/skills/development && test ! -L .agents/skills/development && \
@@ -101,7 +105,7 @@ Create PIN.md with the verified revision and actual selection. Maintain AGENTS.l
 @AGENTS.md
 ```
 
-The imported contract instructs the agent to read AGENTS.local.md; do not maintain a second copy of the local rules. A managed CLAUDE.md contains only the import shown above. If an existing CLAUDE.md contains project guidance, preserve it as project-owned and, with agreement, add or maintain the import there. Verify the import, not equality to the standalone adapter, and do not list that file as managed in PIN.md. On supported checkouts, create individual relative skill-directory links, not a link that replaces all of .claude/skills:
+The imported contract instructs the agent to read AGENTS.local.md; do not maintain a second copy of the local rules. A managed CLAUDE.md contains only the import shown above; create it only if CLAUDE.md is absent and not a symlink (`test ! -e` and `test ! -L`). If an existing CLAUDE.md contains project guidance, preserve it as project-owned and, with agreement, add or maintain the import there. Verify the import, not equality to the standalone adapter, and do not list that file as managed in PIN.md. On supported checkouts, create individual relative skill-directory links, not a link that replaces all of .claude/skills:
 
 ```sh
 mkdir -p .claude/skills
@@ -125,7 +129,22 @@ git diff --cached
 git ls-files -s -- .claude/skills/development .claude/skills/review
 ```
 
-Expected symlink mode is 120000 where symlinks are used. Confirm that there are no unrelated changes and that the full copied inventory, regular-file bytes and Git index modes match the reviewed source through the documented path mapping. Check the staged blobs as well as worktree files; checkout or staging attributes may change content. Compare bytes, not object IDs across different object formats. Commit and open a consumer-owned PR; actual harness checks are required for supported targets before declaring the workflow validated. Merge only with explicit approval.
+Expected symlink mode is 120000 where symlinks are used. Confirm that there are no unrelated changes and that the full copied inventory, regular-file bytes and Git index modes match the reviewed source through the documented path mapping. Check the staged blobs as well as worktree files with the [byte check](#byte-check); checkout or staging attributes may change content. Compare bytes, not object IDs across different object formats. Commit and open a consumer-owned PR; actual harness checks are required for supported targets before declaring the workflow validated. Merge only with explicit approval.
+
+### Byte check
+
+Hash every file in the source clone's object format, so the consumer's format does not matter. `--no-filters` hashes the raw bytes without attribute or line-ending conversion. Use absolute paths, because `-C` changes the working directory. For each file of the inventory, for example AGENTS.md:
+
+```sh
+# Expected blob ID and mode:
+git -C "$SOURCE" ls-tree "$REV" -- AGENTS.md
+# Staged (or committed) consumer bytes, the authoritative copy:
+git cat-file blob :AGENTS.md | git -C "$SOURCE" hash-object --no-filters --stdin
+# Staging-directory or worktree bytes:
+git -C "$SOURCE" hash-object --no-filters -- "$PWD/AGENTS.md"
+```
+
+Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. A worktree-only mismatch can be legitimate checkout conversion (for example `core.autocrlf` or `eol` attributes); record it instead of editing the file. This check is documented, not yet exercised.
 
 ## Update an existing snapshot
 
@@ -147,8 +166,8 @@ git diff --no-index -- "$OLD_STAGE/NOTICE.md" .agents/foundation/NOTICE.md
 git diff --no-index -- "$OLD_STAGE/licenses" .agents/foundation/licenses
 ```
 
-  Repeat for every managed skill, not only review. Exit 0 means no difference, 1 means differences, other nonzero codes mean errors. Stop on either differences or errors until resolved. Also inspect for ignored/untracked entries, symlink/mode changes and collisions with newly selected names; do not rely on diff alone. Compare each managed adapter with its documented expected content/target; for a project-owned CLAUDE.md verify the import if needed, not the entire file. Do not overwrite or delete unexpected local edits; migrate intentional extensions to project-owned paths with agreement, or defer the update. Land any such migration separately before the dedicated update commit (in a separate PR if squash merging), preserving content and establishing the agreed baseline before repeating preflight.
-- After this preflight, replace only the verified managed paths from the new staging snapshot. For a changed or removed managed directory, explicitly remove the old tracked directory with a non-forced git rm after confirming there are no local extras, then copy the new directory if selected. This removes obsolete files rather than merging old and new trees. Apply the same rule to the managed license directory and changed/removed managed links; keep unrelated siblings. After removal, check that each directory destination is absent using both `test ! -e` and `test ! -L` as above, immediately before copying. Stop if anything remains; do not nest or force-delete it. Recheck actual destination types and parent paths; never follow a destination symlink. Do not replace .agents/skills, .claude/skills, AGENTS.local.md or the project license as a whole.
+  Repeat for every managed skill, not only review. Exit 0 means no difference, 1 means differences, other nonzero codes mean errors. Stop on either differences or errors until resolved. Where the consumer applies checkout conversion, decide drift with the [byte check](#byte-check) on committed blobs against OLD_REV rather than on worktree diffs alone. Also inspect for ignored/untracked entries, symlink/mode changes and collisions with newly selected names; do not rely on diff alone. Compare each managed adapter with its documented expected content/target; for a project-owned CLAUDE.md verify the import if needed, not the entire file. Do not overwrite or delete unexpected local edits; migrate intentional extensions to project-owned paths with agreement, or defer the update. Land any such migration separately before the dedicated update commit (in a separate PR if squash merging), preserving content and establishing the agreed baseline before repeating preflight.
+- After this preflight, replace only the verified managed paths from the new staging snapshot. For a changed or removed managed directory, explicitly remove the old tracked directory with a non-forced git rm after confirming there are no local extras, then copy the new directory if selected. This removes obsolete files rather than merging old and new trees. Apply the same rule to the managed license directory and changed/removed managed links; keep unrelated siblings. After removal, check that each directory destination is absent using both `test ! -e` and `test ! -L` as above, immediately before copying. Stop if anything remains; do not nest or force-delete it. Before overwriting a managed file such as AGENTS.md, confirm that it is a regular file and not a symlink (`test -f` and `test ! -L`); `cp` writes through symlinks. Recheck actual destination types and parent paths; never follow a destination symlink. Do not replace .agents/skills, .claude/skills, AGENTS.local.md or the project license as a whole.
 - Update the pin, selection and adapter list in the same commit. Check the new exact materialization, unchanged local paths, applicable licenses and complete PR diff, as for initial installation. Commit and open a reviewed consumer PR. No automatic update, no automatic merge.
 
 ## Rollback
@@ -166,7 +185,7 @@ The file layout is based on the documented conventions, not a claim of tested be
 
 Test two synthetic consumers (one SHA-1 and one SHA-256, with the available Git versions), and the actual target harness versions:
 
-- Source clone format negotiation, exact-revision access and isolation from the consumer object store; reproducible selection, updates, removal of obsolete files, ignored/untracked leftovers, dangling symlinks, drift, byte/mode equality, archive and checkout attributes, license carry-through and rollback including separately landed migrations. Consider a tree-ID comparison only if evidence shows meaningful simplification for compatible formats without weakening worktree and cross-format checks.
+- Source clone format negotiation, exact-revision access and isolation from the consumer object store; reproducible selection, updates, removal of obsolete files, ignored/untracked leftovers, dangling symlinks, drift, byte/mode equality, archive and checkout attributes, license carry-through and rollback including separately landed migrations. Consider a tree-ID comparison only if evidence shows meaningful simplification for compatible formats without weakening worktree and cross-format checks. Record whether manual runs skipped or misapplied checks; if they did, compare a small reviewed script against further prose before release.
 - Local-rule read before work (present, absent, unreadable and conflicting cases), nested repositories/submodules and direct repository-tool sessions. Verify adapter behavior, supported checkout types and project-owned imports. Evaluate whether an explicit local-file import improves reliability without absent-file failures or duplicate loading; do not add it by default.
 - Selected vs unselected skills; Ponytail reference not discovered or triggered separately, review with and without the reference, and precedence over upstream output caps, verdicts and repository shortcut comments. Confirm that material findings and safeguards are retained and no unauthorized actions occur.
 
