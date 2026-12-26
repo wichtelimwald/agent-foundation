@@ -21,7 +21,7 @@ Before adding actual external material, record its exact source revision and pat
 
 ## Adapted methods
 
-Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses/superpowers-MIT.txt). Distributed subsets must include the root `LICENSE`, applicable provenance entries from `NOTICE.md` (or the full register), and all applicable full upstream license and copyright notices. Subsets containing `development`, `review` or `systematic-debugging` must include `licenses/superpowers-MIT.txt`. The reviewed tree above contains the following sources. The foundation versions are shortened, rewritten adaptations; they omit mandatory rituals and external tooling, preserve evidence and root-cause investigation, and remain subject to the operating contract.
+Superpowers (MIT, Copyright (c) 2025 Jesse Vincent): see [full license](licenses/superpowers-MIT.txt). Distributed subsets must include the root `LICENSE`, applicable provenance entries from `NOTICE.md` (or the full register), and all applicable full upstream license and copyright notices. Subsets containing `development`, `foundation-review` or `systematic-debugging` must include `licenses/superpowers-MIT.txt`. The reviewed tree above contains the following sources. The foundation versions are shortened, rewritten adaptations; they omit mandatory rituals and external tooling, preserve evidence and root-cause investigation, and remain subject to the operating contract.
 
 | Upstream path | Blob SHA | Foundation destination / modification |
 | --- | --- | --- |
