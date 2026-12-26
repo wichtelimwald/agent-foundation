@@ -33,6 +33,8 @@ On receiving feedback, inspect the actual issue before applying a suggestion. Cl
 
 ## Readiness
 
-For each material success claim, identify evidence that can actually establish it. Run the relevant check when possible, read its result and exit status, and verify that it covers the actual revision. Inspect a worker's diff rather than relying on a completion report. Name checks not run, failures and limitations; do not imply independent review from self-review.
+For each material success claim, identify evidence that can actually establish it. Run the relevant check when possible and permitted, read its result and exit status, and verify that it covers the actual revision. Inspect a worker's diff rather than relying on a completion report. Name checks not run, failures and limitations; do not imply independent review from self-review.
+
+Running code from the change under review, including its tests, build or install steps, hooks, scripts and newly added dependencies, executes it with your permissions; importing a module runs its top-level code. Decide by actual provenance and authorization, not by who authored or submitted the change: author, committer and pull request metadata can be spoofed, and an authorized author's change can still contain third-party, generated or fetched code. Run such code only if each executed part has a verified origin that the user has authorized for execution in this task, or with the user's explicit approval in an isolated environment without credentials, secrets or network access. Otherwise rely on reading, reasoning and existing check results for the exact revision, and report what was not run.
 
 State whether the change is ready for maintainer consideration, needs changes, or is blocked. Readiness is not merge authorization or user acceptance.
