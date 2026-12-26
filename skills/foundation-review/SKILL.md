@@ -1,5 +1,5 @@
 ---
-name: review
+name: foundation-review
 description: Use when reviewing a change, architecture, documentation, agent instructions or a pull request, auditing a repository for quality or complexity, assessing feedback or verifying readiness.
 license: MIT (see NOTICE.md and licenses/superpowers-MIT.txt for required upstream notices)
 ---

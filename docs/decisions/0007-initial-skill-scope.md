@@ -18,7 +18,7 @@ ProjectAtlas and Graphify are useful optional candidates but not approved runtim
 
 ## Phase 4 refinement (accepted direction, implementation review pending)
 
-Refine the original optional-skill decision: Ponytail Audit remains unchanged at a reviewed newer upstream pin, but is an optional local reference of `review`, not a separately discoverable skill. Its scope has expanded to quality, safety, scale and complexity. Keep the complete generic review method independently usable so upstream removals or missing references cannot weaken it; accept bounded overlap only when a deeper audit calls for the reference. Review upstream updates before changing the pin. No runtime fetch or automatic update.
+Refine the original optional-skill decision: Ponytail Audit remains unchanged at a reviewed newer upstream pin, but is an optional local reference of `foundation-review`, not a separately discoverable skill. Its scope has expanded to quality, safety, scale and complexity. Keep the complete generic review method independently usable so upstream removals or missing references cannot weaken it; accept bounded overlap only when a deeper audit calls for the reference. Review upstream updates before changing the pin. No runtime fetch or automatic update.
 
 Admit adapted Apple Design and Accessibility guidance for distinct UI tasks, plus an adapted Agent Security Hardening skill for deterministic runtime enforcement at tool, credential, network and workspace boundaries. The latter complements generic security review with implementation and verification methods, not new agent permissions. A separate generic review framework or a complete ECC installation would duplicate capabilities and broaden the trust surface. Keep framework-specific implementation details beyond cross-platform accessibility mappings in the owning projects. Source and modification details belong in NOTICE.md; verify reference loading and distribution in the subsequent phases.
 
@@ -27,3 +27,7 @@ Admit adapted Apple Design and Accessibility guidance for distinct UI tasks, plu
 Wholesale installation increases overlapping instructions and trust surface. A minimal shared set preserves task-specific expertise but requires deliberate selection. Use application scenarios to test quality rather than building speculative test infrastructure.
 
 Revisit when a concrete consumer need or evaluation evidence justifies a new skill.
+
+## Phase 6 update: `review` renamed to `foundation-review`
+
+In Claude Code a project skill named `review` replaced the built-in `/review` command in consumers (phase 6, T6 in [#9](https://github.com/wichtelimwald/agent-foundation/pull/9)). Rename the skill and its directory to `foundation-review` so that native review functions stay available and generic names do not collide with harness commands or other skills. Do not add an alias: it would bring the collision back and create a second name to maintain. Content and scope are unchanged; consumers select and link `foundation-review` instead. Prefer distinctive names for future foundation skills whose generic names may collide with harness commands.
