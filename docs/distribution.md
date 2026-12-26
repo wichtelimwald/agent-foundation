@@ -1,6 +1,6 @@
 # Native Git distribution
 
-Status: exercised with synthetic SHA-1 and SHA-256 consumers, including live retrieval of the pinned revision and Claude Code sessions in the Claude desktop app; manual usability, other harnesses and platforms without symlink checkouts are not yet validated. See [phase 6 evidence and remaining checks](https://github.com/wichtelimwald/agent-foundation/issues/8) and [ADR 0005](decisions/0005-native-git-distribution.md). Release tags and consumer migration follow successful validation, not this document alone.
+Status: exercised with synthetic SHA-1 and SHA-256 consumers, including live retrieval of the pinned revision and Claude Code sessions in the Claude desktop app; a manual run by a person, other harnesses and platforms without symlink checkouts are not yet validated. See [phase 6 evidence and remaining checks](https://github.com/wichtelimwald/agent-foundation/issues/8) and [ADR 0005](decisions/0005-native-git-distribution.md). Release tags and consumer migration follow successful validation, not this document alone.
 
 ## Consumer layout
 
@@ -45,26 +45,67 @@ Use one pin record at .agents/foundation/PIN.md, for example:
 
 List only adapters owned by the distribution. A CLAUDE.md containing additional project guidance remains project-owned; record no managed CLAUDE.md for it. The record plus the fixed layout defines ownership: AGENTS.md, the notices (not PIN.md), the named complete skill directories and the listed adapters/links. All other paths are local. Record the source repository's object format (`git -C "$SOURCE" rev-parse --show-object-format`). The foundation uses SHA-256, so its commit IDs have 64 hexadecimal characters, not the 40 of SHA-1; without this note a correct pin can be mistaken for a typo. Do not store credentials, private consumer identities or a central list in the foundation. The exact commit, not a mutable branch or tag, is the pin; a tag is a human-readable label only.
 
+## Running the command blocks
+
+The blocks work in sh, bash and zsh. Blocks that check or change something are wrapped in `( set -eu … )`: the first failed command or guard ends the block with a nonzero status, without closing your shell, and nothing after it in the block runs. Rules:
+
+- Run one block at a time and check its exit status. After a nonzero status, do not run any later block until the cause is resolved. Never delete an unexpected file just to make a guard pass.
+- Do not append `&&` or `||` to a block, use it as an `if` condition or remove its parentheses: `set -e` is ignored in the first two cases, and `exit` closes the shell in the last.
+- Variables are lost in a new shell, which includes every separate command call of many agent tools. Set them again there with the same values, using the printed TEMP path; do not call `mktemp` again. An unset variable stops the block.
+- Stopping is not undoing: completed file operations stay in place, and `git add` itself can fail after staging some paths. The blocks therefore check everything first; for failures after that, use the documented recovery instead of rerunning a block.
+- Adapt the example skill names in every block to the agreed selection. Set ADAPTER to `managed` (CLAUDE.md and skill links are managed), `project` (CLAUDE.md is project-owned, only the links are managed) or `none` (no Claude Code files).
+
 ## Initial materialization
 
 1. In the consumer, inspect the current branch, status and applicable instructions. Agree on the source revision, selected skills and any migration of existing local rules. Use a clean worktree on a dedicated branch from the intended base. Never work directly on main.
 2. Check the actual filesystem and Git index for all proposed destinations, including ignored and untracked entries, symlinks, parent directories and existing adapters. Stop on conflicts or unexplained files; do not overwrite or follow a destination symlink. In particular, migrate existing project instructions to AGENTS.local.md only with agreement and preserve their substance. Resolve an existing AGENTS.md through an agreed migration before copying. A symlink between AGENTS.md and CLAUDE.md in either direction must be resolved explicitly without losing local rules. Preserve a regular project-owned CLAUDE.md as described in step 6; do not remove or overwrite it as part of the managed copy.
 3. Use a temporary bare clone of the approved source outside the consumer worktree. Keep all source Git operations in that clone: consumer and foundation need not share an object format, and the consumer object store does not acquire foundation history. No checkout or permanent additional repository is needed. Verify the exact commit against the agreed revision; if using a release tag, resolve it and compare with that same revision. Inspect the selected source trees and license files before materializing: only intended regular Markdown/notice files, no executable extensions, unexpected symlinks, submodules or archive substitutions. Review the content and any new dependencies or permissions before adoption.
 
-Example commands (POSIX shell, run individually and stop if a command fails; placeholders must be replaced with actual approved values):
+Example commands (replace placeholders with actual approved values). Inspect the state, then create the branch:
 
 ```sh
-git status --short --untracked-files=all
-git switch -c docs/foundation-install
+git status --short --untracked-files=all --ignored
+```
 
+```sh
+(
+  set -eu
+  changes=$(git status --porcelain --untracked-files=all)
+  test -z "$changes" || { echo "STOP: worktree is not clean" >&2; exit 1; }
+  git switch -c docs/foundation-install
+)
+```
+
+Set the variables. Confirm that the printed TEMP path is absolute and outside the consumer worktree:
+
+```sh
 REV='<approved full commit ID>'
 TEMP=$(mktemp -d)
-# Confirm TEMP is absolute and outside the consumer worktree.
 SOURCE="$TEMP/foundation.git"
-git clone --bare --no-tags https://github.com/wichtelimwald/agent-foundation.git "$SOURCE"
-# If the agreed commit is not already in the clone, fetch that exact ID or approved ref there.
-test "$(git -C "$SOURCE" rev-parse --verify "$REV^{commit}")" = "$REV"
-git -C "$SOURCE" ls-tree -r "$REV" -- AGENTS.md LICENSE NOTICE.md licenses skills/development skills/foundation-review
+STAGE="$TEMP/snapshot"
+ADAPTER=managed
+echo "TEMP=$TEMP"
+```
+
+```sh
+(
+  set -eu
+  test -d "$TEMP" || { echo "STOP: TEMP is not a directory" >&2; exit 1; }
+  git clone --bare --no-tags https://github.com/wichtelimwald/agent-foundation.git "$SOURCE"
+)
+```
+
+Verify the pin and that every selected path exists at that revision, then list the inventory. The existence check is needed because `ls-tree` silently omits missing paths:
+
+```sh
+(
+  set -eu
+  test "$(git -C "$SOURCE" rev-parse --verify "${REV}^{commit}")" = "$REV" || { echo "STOP: revision mismatch" >&2; exit 1; }
+  for p in AGENTS.md LICENSE NOTICE.md licenses skills/development/SKILL.md skills/foundation-review/SKILL.md; do
+    git -C "$SOURCE" cat-file -e "${REV}:${p}" || { echo "STOP: $p is missing at $REV" >&2; exit 1; }
+  done
+  git -C "$SOURCE" ls-tree -r "$REV" -- AGENTS.md LICENSE NOTICE.md licenses skills/development skills/foundation-review
+)
 ```
 
 If the commit is missing from the clone, use `git -C "$SOURCE" fetch --no-tags origin "$REV"`. If direct commit fetching is unavailable, fetch the agreed ref explicitly in that clone and verify that `FETCH_HEAD^{commit}` resolves to REV. When a release tag is specified, fetch that tag explicitly and make the same check. Never substitute whatever is currently on upstream main. A source tree with unexpected modes or contents needs review before continuing.
@@ -72,30 +113,58 @@ If the commit is missing from the clone, use `git -C "$SOURCE" fetch --no-tags o
 4. Prepare an isolated staging directory inside TEMP, outside the consumer worktree. The following example exports only the chosen paths from the verified source clone. Inspect archive contents before extraction; verify the complete extracted inventory and file bytes against the source tree and blobs with the [byte check](#byte-check) (archive attributes or conversion settings can omit, substitute or convert content). Do not execute anything from the archive.
 
 ```sh
-STAGE="$TEMP/snapshot"
-mkdir "$STAGE"
-git -C "$SOURCE" archive --format=tar --output="$TEMP/source.tar" "$REV" \
-  AGENTS.md LICENSE NOTICE.md licenses skills/development skills/foundation-review
-tar -tf "$TEMP/source.tar"
-tar -xf "$TEMP/source.tar" -C "$STAGE"
+(
+  set -eu
+  git -C "$SOURCE" archive --format=tar --output="$TEMP/source.tar" "$REV" \
+    AGENTS.md LICENSE NOTICE.md licenses skills/development skills/foundation-review
+  tar -tf "$TEMP/source.tar"
+)
 ```
 
-5. After the destination checks, copy AGENTS.md to the root, the license/notice files to .agents/foundation/, and each selected skill directory to .agents/skills/. Recheck existing ancestors before creating directories; parent directories must be real directories, not symlinks. Recheck that each file and directory destination is absent (neither an existing entry nor a dangling symlink) immediately before copying it. If a check fails, stop: `cp` writes through a destination symlink, and `cp -R` into an existing directory can silently nest the source. Never remove an unexpected leftover to make the check pass. For this example with absent managed destinations:
+After inspecting the listing:
 
 ```sh
-mkdir -p .agents/foundation .agents/skills
-test ! -e AGENTS.md && test ! -L AGENTS.md && \
+(
+  set -eu
+  mkdir "$STAGE"
+  tar -xf "$TEMP/source.tar" -C "$STAGE"
+)
+```
+
+If `git archive` fails, it can leave an empty or partial tar file; do not extract it.
+
+5. After the destination checks, copy AGENTS.md to the root, the license/notice files to .agents/foundation/, and each selected skill directory to .agents/skills/. Recheck existing ancestors before creating directories; parent directories must be real directories, not symlinks. Recheck that every destination is absent (neither an existing entry nor a dangling symlink) immediately before copying: `cp` writes through a destination symlink, and `cp -R` into an existing directory can silently nest the source. The block checks all destinations, including the pin and the managed adapters of step 6, before it writes anything, so a conflict leaves the worktree unchanged:
+
+```sh
+(
+  set -eu
+  for d in .agents .agents/foundation .agents/skills .claude .claude/skills; do
+    if [ -L "$d" ] || { [ -e "$d" ] && [ ! -d "$d" ]; }; then
+      echo "STOP: $d is not a real directory" >&2; exit 1
+    fi
+  done
+  set -- AGENTS.md .agents/foundation/PIN.md .agents/foundation/LICENSE \
+    .agents/foundation/NOTICE.md .agents/foundation/licenses \
+    .agents/skills/development .agents/skills/foundation-review
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md .claude/skills/development .claude/skills/foundation-review ;;
+    project) set -- "$@" .claude/skills/development .claude/skills/foundation-review ;;
+    none) ;;
+    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+  esac
+  for p in "$@"; do
+    if [ -e "$p" ] || [ -L "$p" ]; then
+      echo "STOP: $p already exists" >&2; exit 1
+    fi
+  done
+  mkdir -p .agents/foundation .agents/skills
   cp "$STAGE/AGENTS.md" AGENTS.md
-test ! -e .agents/foundation/LICENSE && test ! -L .agents/foundation/LICENSE && \
   cp "$STAGE/LICENSE" .agents/foundation/LICENSE
-test ! -e .agents/foundation/NOTICE.md && test ! -L .agents/foundation/NOTICE.md && \
   cp "$STAGE/NOTICE.md" .agents/foundation/NOTICE.md
-test ! -e .agents/foundation/licenses && test ! -L .agents/foundation/licenses && \
   cp -R "$STAGE/licenses" .agents/foundation/licenses
-test ! -e .agents/skills/development && test ! -L .agents/skills/development && \
   cp -R "$STAGE/skills/development" .agents/skills/development
-test ! -e .agents/skills/foundation-review && test ! -L .agents/skills/foundation-review && \
   cp -R "$STAGE/skills/foundation-review" .agents/skills/foundation-review
+)
 ```
 
 Create PIN.md with the verified revision, the source object format and the actual selection. Maintain AGENTS.local.md independently if needed. Do not copy foundation ADRs as project-specific decisions or generate a combined root contract. Keep TEMP (including the bare clone and staging directory) until final verification, then clean it up according to local cleanup policy.
@@ -110,26 +179,88 @@ Create PIN.md with the verified revision, the source object format and the actua
 Claude Code loads both files into its instructions at session start, so the local rules no longer depend on the agent following the contract's read instruction. The contract keeps that instruction for harnesses without such imports. Do not maintain a second copy of the local rules. Include the second import even if AGENTS.local.md does not exist yet: in the tested Claude Code version a missing import is skipped without error or warning. This also means that a missing or misnamed local file goes unnoticed; an unreadable file is skipped silently too, and only the contract's read instruction made the agent report it in the tested run. Start Claude Code sessions at the consumer root: in a nested Git repository (for example a submodule or a separately cloned tool directory) the tested version loaded the parent's CLAUDE.md without resolving its imports, so neither the contract nor the local rules were loaded, and the nested repository's own AGENTS.local.md was not applied. A nested repository that is worked on separately needs its own reviewed adapter; this case is not resolved. A managed CLAUDE.md contains only the imports shown above; create it only if CLAUDE.md is absent and not a symlink (`test ! -e` and `test ! -L`). If an existing CLAUDE.md contains project guidance, preserve it as project-owned and, with agreement, add or maintain both imports there. Verify the imports, not equality to the standalone adapter, and do not list that file as managed in PIN.md. On supported checkouts, create individual relative skill-directory links, not a link that replaces all of .claude/skills:
 
 ```sh
-mkdir -p .claude/skills
-ln -s ../../.agents/skills/development .claude/skills/development
-ln -s ../../.agents/skills/foundation-review .claude/skills/foundation-review
+(
+  set -eu
+  case "$ADAPTER" in
+    managed) set -- CLAUDE.md .claude/skills/development .claude/skills/foundation-review ;;
+    project) set -- .claude/skills/development .claude/skills/foundation-review ;;
+    *) echo "STOP: no adapter to create for ADAPTER=$ADAPTER" >&2; exit 1 ;;
+  esac
+  for p in "$@"; do
+    if [ -e "$p" ] || [ -L "$p" ]; then
+      echo "STOP: $p already exists" >&2; exit 1
+    fi
+  done
+  mkdir -p .claude/skills
+  ln -s ../../.agents/skills/development .claude/skills/development
+  ln -s ../../.agents/skills/foundation-review .claude/skills/foundation-review
+  if [ "$ADAPTER" = managed ]; then
+    printf '@AGENTS.md\n@AGENTS.local.md\n' > CLAUDE.md
+  fi
+)
 ```
 
-Use these commands only for absent destinations. Record managed adapters/links in PIN.md. If a harness does not need an adapter, omit it. If symlinks are unsupported, do not silently create independently maintained copies; evaluate an explicit regular-file fallback and its update behavior before adopting it.
+The block never writes a project-owned CLAUDE.md; add the agreed imports there by hand. Record managed adapters/links in PIN.md. If a harness does not need an adapter, skip this block. If symlinks are unsupported, do not silently create independently maintained copies; evaluate an explicit regular-file fallback and its update behavior before adopting it.
 
-7. Check the full intended change (including previously untracked files), source/consumer equality, local preservation, links, license texts and privacy before staging exact paths. Do not force-add ignored files without resolving the ignore policy. For the example:
+7. Check the full intended change (including previously untracked files), source/consumer equality, local preservation, links, license texts and privacy before staging exact paths. Do not force-add ignored files without resolving the ignore policy. This block runs every check before its only staging command: empty index, content against the staging directory, pin, adapter, links and ignore rules for all managed paths. For `project`, it checks that the regular CLAUDE.md contains both imports and stages it with them; because the work started from a clean worktree, it contains no other change:
 
 ```sh
-git add -- AGENTS.md .agents/foundation/PIN.md .agents/foundation/LICENSE \
-  .agents/foundation/NOTICE.md .agents/foundation/licenses \
-  .agents/skills/development .agents/skills/foundation-review
-# If created as managed adapters:
-git add -- CLAUDE.md .claude/skills/development .claude/skills/foundation-review
+(
+  set -eu
+  git diff --cached --quiet || { echo "STOP: index already contains changes" >&2; exit 1; }
+  set -- AGENTS.md .agents/foundation/PIN.md .agents/foundation/LICENSE \
+    .agents/foundation/NOTICE.md .agents/foundation/licenses \
+    .agents/skills/development .agents/skills/foundation-review
+  for p in "$@"; do
+    if [ ! -e "$p" ] || [ -L "$p" ]; then
+      echo "STOP: $p is missing or a symlink" >&2; exit 1
+    fi
+  done
+  diff "$STAGE/AGENTS.md" AGENTS.md
+  diff "$STAGE/LICENSE" .agents/foundation/LICENSE
+  diff "$STAGE/NOTICE.md" .agents/foundation/NOTICE.md
+  diff -r "$STAGE/licenses" .agents/foundation/licenses
+  diff -r "$STAGE/skills/development" .agents/skills/development
+  diff -r "$STAGE/skills/foundation-review" .agents/skills/foundation-review
+  test "$(grep '^- Revision: ' .agents/foundation/PIN.md)" = "- Revision: $REV" || { echo "STOP: PIN.md revision" >&2; exit 1; }
+  test "$(grep '^- Skills: ' .agents/foundation/PIN.md)" = "- Skills: development, foundation-review" || { echo "STOP: PIN.md skills" >&2; exit 1; }
+  case "$ADAPTER" in
+    managed|project)
+      if [ ! -f CLAUDE.md ] || [ -L CLAUDE.md ]; then
+        echo "STOP: CLAUDE.md is not a regular file" >&2; exit 1
+      fi
+      if [ "$ADAPTER" = managed ]; then
+        printf '@AGENTS.md\n@AGENTS.local.md\n' | cmp - CLAUDE.md
+      else
+        grep -qxF -e '@AGENTS.md' CLAUDE.md || { echo "STOP: import missing in CLAUDE.md" >&2; exit 1; }
+        grep -qxF -e '@AGENTS.local.md' CLAUDE.md || { echo "STOP: import missing in CLAUDE.md" >&2; exit 1; }
+      fi
+      test "$(readlink .claude/skills/development)" = ../../.agents/skills/development || { echo "STOP: development link" >&2; exit 1; }
+      test "$(readlink .claude/skills/foundation-review)" = ../../.agents/skills/foundation-review || { echo "STOP: foundation-review link" >&2; exit 1; }
+      set -- "$@" CLAUDE.md .claude/skills/development .claude/skills/foundation-review ;;
+    none) ;;
+    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+  esac
+  ignored=$(git ls-files --others --ignored --exclude-standard -- "$@")
+  test -z "$ignored" || { echo "STOP: ignored files: $ignored" >&2; exit 1; }
+  test "$(git ls-files --deleted)" = "$(git ls-files --deleted -- "$@")" || { echo "STOP: removed files are not in the list" >&2; exit 1; }
+  git add -- "$@"
+)
+```
+
+If `git add` itself fails (for example, disk full or an index lock), some paths may be staged. Because the index was empty before, `git reset -q` unstages them without touching files; fix the cause and run the whole block again.
+
+Then inspect the staged change:
+
+```sh
 git diff --cached --check
 git diff --cached --stat
 git diff --cached
-git ls-files -s -- .claude/skills/development .claude/skills/foundation-review
+git ls-files -s -- AGENTS.md CLAUDE.md .agents .claude
+git status --short --untracked-files=all
 ```
+
+`git diff --cached --check` finds only whitespace errors and conflict markers. It does not detect outdated or wrong content; the byte check below does.
 
 Expected symlink mode is 120000 where symlinks are used. Confirm that there are no unrelated changes and that the full copied inventory, regular-file bytes and Git index modes match the reviewed source through the documented path mapping. Check the staged blobs as well as worktree files with the [byte check](#byte-check); checkout or staging attributes may change content. Compare bytes, not object IDs across different object formats. Commit and open a consumer-owned PR; actual harness checks are required for supported targets before declaring the workflow validated. Merge only with explicit approval.
 
@@ -147,31 +278,211 @@ git -C "$SOURCE" hash-object --no-filters -- "$TEMP/consumer-blob"
 git -C "$SOURCE" hash-object --no-filters -- "$PWD/AGENTS.md"
 ```
 
-Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. Accept a worktree-only mismatch only after verifying that it is an expected line-ending conversion (for example `core.autocrlf` or `eol` attributes) that preserves the actual guidance; record it instead of editing the file. Stop on any unexplained difference. This check has been exercised in synthetic consumers; see the phase 6 evidence linked above.
+Equal IDs mean equal bytes; compare modes with `git ls-files -s`. Use `HEAD:<path>` instead of `:<path>` for committed content. A staged or staging-directory mismatch blocks the change. Accept a worktree-only mismatch only after verifying that it is an expected line-ending conversion (for example `core.autocrlf` or `eol` attributes) that preserves the actual guidance; record it instead of editing the file. If you loop over the inventory, do not name a variable `path`: zsh ties it to `PATH`, and every later command fails. Stop on any unexplained difference. This check has been exercised in synthetic consumers; see the phase 6 evidence linked above.
 
 ## Update an existing snapshot
 
-- Start from the intended consumer base with a clean worktree on a new branch. Read the previous PIN.md and verify that the recorded source and complete managed inventory match the consumer. Obtain both old and proposed exact revisions in a temporary bare source clone using the initial procedure; never fetch them into the consumer.
-- Inspect the source delta (including removed paths, changed license texts and references), not just the tag or changelog:
+An update replaces the complete managed content with the new revision. Replacing everything, not only what seems to have changed, avoids missed and obsolete files; unchanged files do not appear in the diff. The operating contract and its adapter stay in place until their replacements take over, and the consumer-owned PIN.md is edited, not replaced. The example updates `development` and replaces `review` with its renamed successor `foundation-review`. In every block, use the old names for the old revision and the new names for the new one.
+
+1. Start from the intended consumer base with a clean worktree. Read PIN.md for the old revision, selection and adapters. Agree on the new revision and selection. Create the branch as in initial step 3, for example `docs/foundation-update`, and set the variables. REV and STAGE mean the **new** revision, so initial blocks can be reused:
 
 ```sh
-git -C "$SOURCE" diff "$OLD_REV" "$NEW_REV" -- AGENTS.md LICENSE NOTICE.md licenses skills
+OLD_REV='<full commit ID from PIN.md>'
+REV='<approved new full commit ID>'
+TEMP=$(mktemp -d)
+SOURCE="$TEMP/foundation.git"
+OLD_STAGE="$TEMP/old-snapshot"
+STAGE="$TEMP/snapshot"
+ADAPTER=managed
+echo "TEMP=$TEMP"
 ```
 
-  OLD_REV and NEW_REV must be the full verified commits in SOURCE. Review changed material for admission, security, privacy, licensing and scope. Agree on changed selection if necessary.
-- Export the old and new selected paths into separate staging directories using the initial procedure. Compare the entire existing managed content to the old staging snapshot, including directory contents, tracked modes and adapter targets. For example, with OLD_STAGE pointing to the verified old export:
+2. Run the clone, verification and export blocks of initial steps 3 and 4 for the new revision; never fetch foundation objects into the consumer. Then verify and export the old revision with the **old** selection:
 
 ```sh
-git diff --no-index -- "$OLD_STAGE/AGENTS.md" AGENTS.md
-git diff --no-index -- "$OLD_STAGE/skills/foundation-review" .agents/skills/foundation-review
-git diff --no-index -- "$OLD_STAGE/LICENSE" .agents/foundation/LICENSE
-git diff --no-index -- "$OLD_STAGE/NOTICE.md" .agents/foundation/NOTICE.md
-git diff --no-index -- "$OLD_STAGE/licenses" .agents/foundation/licenses
+(
+  set -eu
+  grep -qxF -e "- Revision: $OLD_REV" .agents/foundation/PIN.md || { echo "STOP: PIN.md does not name OLD_REV" >&2; exit 1; }
+  test "$(git -C "$SOURCE" rev-parse --verify "${OLD_REV}^{commit}")" = "$OLD_REV" || { echo "STOP: revision mismatch" >&2; exit 1; }
+  git -C "$SOURCE" archive --format=tar --output="$TEMP/old.tar" "$OLD_REV" \
+    AGENTS.md LICENSE NOTICE.md licenses skills/development skills/review
+  mkdir "$OLD_STAGE"
+  tar -xf "$TEMP/old.tar" -C "$OLD_STAGE"
+)
 ```
 
-  Repeat for every managed skill, not only foundation-review. Exit 0 means no difference, 1 means differences, other nonzero codes mean errors. Stop on either differences or errors until resolved. Where the consumer applies checkout conversion, decide drift with the [byte check](#byte-check) on committed blobs against OLD_REV rather than on worktree diffs alone. Also inspect for ignored/untracked entries, symlink/mode changes and collisions with newly selected names; do not rely on diff alone. Compare each managed adapter with its documented expected content/target; for a project-owned CLAUDE.md verify the imports if needed, not the entire file. If the documented adapter content has changed, update managed adapters in the same commit. Do not overwrite or delete unexpected local edits; migrate intentional extensions to project-owned paths with agreement, or defer the update. Land any such migration separately before the dedicated update commit (in a separate PR if squash merging), preserving content and establishing the agreed baseline before repeating preflight.
-- After this preflight, replace only the verified managed paths from the new staging snapshot. For a changed or removed managed directory, explicitly remove the old tracked directory with a non-forced git rm after confirming there are no local extras, then copy the new directory if selected. This removes obsolete files rather than merging old and new trees. Apply the same rule to the managed license directory and changed/removed managed links; keep unrelated siblings. After removal, check that each directory destination is absent using both `test ! -e` and `test ! -L` as above, immediately before copying. Stop if anything remains; do not nest or force-delete it. Before overwriting a managed file such as AGENTS.md, confirm that it is a regular file and not a symlink (`test -f` and `test ! -L`); `cp` writes through symlinks. Recheck actual destination types and parent paths; never follow a destination symlink. Do not replace .agents/skills, .claude/skills, AGENTS.local.md or the project license as a whole.
-- Update the pin, selection and adapter list in the same commit. Check the new exact materialization, unchanged local paths, applicable licenses and complete PR diff, as for initial installation. Commit and open a reviewed consumer PR. No automatic update, no automatic merge.
+   Verify both staging directories with the [byte check](#byte-check).
+
+3. Inspect the source delta (including removed paths, changed license texts and references), not just the tag or changelog. It includes this procedure, because the managed adapter content is defined here and not in a separate source file:
+
+```sh
+git -C "$SOURCE" diff "$OLD_REV" "$REV" -- AGENTS.md LICENSE NOTICE.md licenses skills docs/distribution.md
+```
+
+   Review changed material for admission, security, privacy, licensing and scope. Follow the procedure as of the new revision (`git -C "$SOURCE" show "${REV}:docs/distribution.md"`). If the documented adapter content changed, update managed adapters in the same commit; for a project-owned CLAUDE.md, agree on the changed imports.
+
+4. Check the entire existing managed content for local drift against the old staging directory. List every managed skill and link. The expected CLAUDE.md content is the one documented when the old snapshot was installed; if it was the former single import, use `printf '@AGENTS.md\n'` here:
+
+```sh
+(
+  set -eu
+  git diff --no-index -- "$OLD_STAGE/AGENTS.md" AGENTS.md
+  git diff --no-index -- "$OLD_STAGE/LICENSE" .agents/foundation/LICENSE
+  git diff --no-index -- "$OLD_STAGE/NOTICE.md" .agents/foundation/NOTICE.md
+  git diff --no-index -- "$OLD_STAGE/licenses" .agents/foundation/licenses
+  git diff --no-index -- "$OLD_STAGE/skills/development" .agents/skills/development
+  git diff --no-index -- "$OLD_STAGE/skills/review" .agents/skills/review
+  case "$ADAPTER" in
+    managed|project)
+      if [ "$ADAPTER" = managed ]; then
+        printf '@AGENTS.md\n@AGENTS.local.md\n' | cmp - CLAUDE.md
+      fi
+      test "$(readlink .claude/skills/development)" = ../../.agents/skills/development || { echo "STOP: development link" >&2; exit 1; }
+      test "$(readlink .claude/skills/review)" = ../../.agents/skills/review || { echo "STOP: review link" >&2; exit 1; } ;;
+    none) ;;
+    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+  esac
+)
+```
+
+   For `git diff --no-index`, exit 0 means no difference, 1 means differences and other nonzero codes mean errors; the block stops on both. Where the consumer applies checkout conversion, decide drift with the [byte check](#byte-check) on committed blobs against OLD_REV instead. Also inspect tracked modes and ignored/untracked entries; do not rely on diff alone. Do not overwrite or delete unexpected local edits; migrate intentional extensions to project-owned paths with agreement, or defer the update. Land any such migration separately before the dedicated update commit (in a separate PR if squash merging), preserving content and establishing the agreed baseline before repeating preflight.
+
+5. Replace the managed content. The block first checks the old and new paths, then moves old directories to TEMP instead of deleting them. It switches AGENTS.md and a managed CLAUDE.md last, each by renaming a complete new file over the old one, so a contract and adapter are present at every point. It stages nothing:
+
+```sh
+(
+  set -eu
+  git diff --quiet HEAD || { echo "STOP: tracked files have changes" >&2; exit 1; }
+  for d in .agents .agents/foundation .agents/skills .claude .claude/skills; do
+    if [ -L "$d" ] || { [ -e "$d" ] && [ ! -d "$d" ]; }; then
+      echo "STOP: $d is not a real directory" >&2; exit 1
+    fi
+  done
+  set -- AGENTS.md .agents/foundation/PIN.md .agents/foundation/LICENSE .agents/foundation/NOTICE.md
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md ;;
+    project|none) ;;
+    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+  esac
+  for p in "$@"; do
+    if [ ! -f "$p" ] || [ -L "$p" ]; then
+      echo "STOP: $p is not a regular file" >&2; exit 1
+    fi
+  done
+  for p in AGENTS.md LICENSE NOTICE.md licenses skills/development/SKILL.md skills/foundation-review/SKILL.md; do
+    test -e "$STAGE/$p" || { echo "STOP: $p is missing in STAGE" >&2; exit 1; }
+  done
+  extra=$(git ls-files --others -- .agents/foundation .agents/skills/development .agents/skills/review)
+  test -z "$extra" || { echo "STOP: untracked or ignored files: $extra" >&2; exit 1; }
+  set -- AGENTS.md.new CLAUDE.md.new .agents/skills/foundation-review
+  if [ "$ADAPTER" != none ]; then set -- "$@" .claude/skills/foundation-review; fi
+  for p in "$@"; do
+    if [ -e "$p" ] || [ -L "$p" ]; then
+      echo "STOP: $p already exists" >&2; exit 1
+    fi
+  done
+  mkdir "$TEMP/replaced"
+  mv .agents/foundation/licenses "$TEMP/replaced/licenses"
+  cp -R "$STAGE/licenses" .agents/foundation/licenses
+  cp "$STAGE/LICENSE" .agents/foundation/LICENSE
+  cp "$STAGE/NOTICE.md" .agents/foundation/NOTICE.md
+  mv .agents/skills/development "$TEMP/replaced/development"
+  cp -R "$STAGE/skills/development" .agents/skills/development
+  cp -R "$STAGE/skills/foundation-review" .agents/skills/foundation-review
+  if [ "$ADAPTER" != none ]; then
+    ln -s ../../.agents/skills/foundation-review .claude/skills/foundation-review
+    mv .claude/skills/review "$TEMP/replaced/review-link"
+  fi
+  mv .agents/skills/review "$TEMP/replaced/review"
+  cp "$STAGE/AGENTS.md" AGENTS.md.new
+  cmp "$STAGE/AGENTS.md" AGENTS.md.new
+  mv -f AGENTS.md.new AGENTS.md
+  if [ "$ADAPTER" = managed ]; then
+    printf '@AGENTS.md\n@AGENTS.local.md\n' > CLAUDE.md.new
+    mv -f CLAUDE.md.new CLAUDE.md
+  fi
+)
+```
+
+   If the block stops at a check, it has changed nothing: there is nothing to recover, and the conflicting path is not part of the update. If it is interrupted later, or to abandon the update at any point before the commit, do not rerun it; use this recovery with the same variables. It runs only if `$TEMP/replaced` exists, which the block above creates after all its checks, and HEAD still names OLD_REV. It stops before changing anything if an affected path contains content that is neither the old version nor a complete or partial new copy. Then it moves the new copies to TEMP and restores exactly the replaced paths. An edited PIN.md is saved in TEMP first. A project-owned CLAUDE.md is not touched; undo its agreed import change separately if needed:
+
+```sh
+(
+  set -eu
+  test -d "$TEMP/replaced" || { echo "STOP: replacement has not started, nothing to recover" >&2; exit 1; }
+  git show HEAD:.agents/foundation/PIN.md | grep -qxF -e "- Revision: $OLD_REV" || { echo "STOP: HEAD does not name OLD_REV" >&2; exit 1; }
+  set -- AGENTS.md AGENTS.md.new .agents/foundation/LICENSE .agents/foundation/NOTICE.md .agents/foundation/licenses \
+    .agents/skills/development .agents/skills/review .agents/skills/foundation-review
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md CLAUDE.md.new .claude/skills/review .claude/skills/foundation-review ;;
+    project) set -- "$@" .claude/skills/review .claude/skills/foundation-review ;;
+    none) ;;
+    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+  esac
+  printf '@AGENTS.md\n@AGENTS.local.md\n' > "$TEMP/new-adapter"
+  git diff --name-only --no-renames --diff-filter=d HEAD -- "$@" > "$TEMP/changed"
+  git ls-files --others -- "$@" >> "$TEMP/changed"
+  while read -r f; do
+    case "$f" in
+      .claude/skills/foundation-review)
+        test "$(readlink "$f")" = ../../.agents/skills/foundation-review || { echo "STOP: unexpected change: $f" >&2; exit 1; }
+        continue ;;
+      AGENTS.md|AGENTS.md.new) new="$STAGE/AGENTS.md" ;;
+      CLAUDE.md|CLAUDE.md.new) new="$TEMP/new-adapter" ;;
+      .agents/foundation/*) new="$STAGE/${f#.agents/foundation/}" ;;
+      *) new="$STAGE/${f#.agents/}" ;;
+    esac
+    if [ -L "$f" ] || [ ! -f "$f" ] || [ ! -f "$new" ]; then
+      echo "STOP: unexpected change: $f" >&2; exit 1
+    fi
+    if [ -s "$f" ]; then
+      head -c "$(($(wc -c < "$f")))" "$new" | cmp - "$f" || { echo "STOP: unexpected change: $f" >&2; exit 1; }
+    fi
+  done < "$TEMP/changed"
+  mkdir "$TEMP/aborted"
+  cp .agents/foundation/PIN.md "$TEMP/aborted/PIN.md"
+  git reset -q -- "$@" .agents/foundation/PIN.md
+  set -- AGENTS.md.new .agents/foundation/licenses .agents/skills/development .agents/skills/foundation-review
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md.new .claude/skills/foundation-review ;;
+    project) set -- "$@" .claude/skills/foundation-review ;;
+  esac
+  for p in "$@"; do
+    if [ -e "$p" ] || [ -L "$p" ]; then
+      mv "$p" "$TEMP/aborted/$(printf '%s' "$p" | tr / _)"
+    fi
+  done
+  set -- AGENTS.md .agents/foundation/PIN.md .agents/foundation/LICENSE .agents/foundation/NOTICE.md \
+    .agents/foundation/licenses .agents/skills/development .agents/skills/review
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md .claude/skills/review ;;
+    project) set -- "$@" .claude/skills/review ;;
+  esac
+  git restore --source=HEAD --worktree -- "$@"
+  git status --short --untracked-files=all --ignored
+)
+```
+
+   Before retrying, compare the status with the one from step 1 and start with a new TEMP.
+
+6. Edit the managed metadata in PIN.md (revision, object format, release, skills, adapter and links) and keep all consumer-owned notes. Check that only the intended lines changed:
+
+```sh
+git diff -- .agents/foundation/PIN.md
+```
+
+7. Run the checks and staging block of initial step 7 with the new selection. For removed skills or links, insert these lines before its `ignored=` line; without them the block stops because the removals are not listed. Omit the link for `none`:
+
+```text
+  for p in .agents/skills/review .claude/skills/review; do
+    if [ -e "$p" ] || [ -L "$p" ]; then
+      echo "STOP: $p is obsolete but still present" >&2; exit 1
+    fi
+    set -- "$@" "$p"
+  done
+```
+
+   In the staged diff, check that obsolete skills and links are gone, local paths are unchanged and licenses still apply. Run the [byte check](#byte-check). Commit everything as one update commit and open a reviewed consumer PR. No automatic update, no automatic merge.
 
 ## Rollback
 
