@@ -404,26 +404,59 @@ git -C "$SOURCE" diff "$OLD_REV" "$REV" -- AGENTS.md LICENSE NOTICE.md licenses 
 )
 ```
 
-   If the block stops at a check, nothing has changed. If it is interrupted later, or to abandon the update at any point before the commit, do not rerun it. This recovery moves new or partial copies to TEMP and restores the old managed files, including PIN.md, from HEAD. It does not touch a project-owned CLAUDE.md; undo its agreed import change separately if needed:
+   If the block stops at a check, it has changed nothing: there is nothing to recover, and the conflicting path is not part of the update. If it is interrupted later, or to abandon the update at any point before the commit, do not rerun it; use this recovery with the same variables. It runs only if `$TEMP/replaced` exists, which the block above creates after all its checks, and HEAD still names OLD_REV. It stops before changing anything if an affected path contains content that is neither the old version nor a complete or partial new copy. Then it moves the new copies to TEMP and restores exactly the replaced paths. An edited PIN.md is saved in TEMP first. A project-owned CLAUDE.md is not touched; undo its agreed import change separately if needed:
 
 ```sh
 (
   set -eu
+  test -d "$TEMP/replaced" || { echo "STOP: replacement has not started, nothing to recover" >&2; exit 1; }
+  git show HEAD:.agents/foundation/PIN.md | grep -qxF -e "- Revision: $OLD_REV" || { echo "STOP: HEAD does not name OLD_REV" >&2; exit 1; }
+  set -- AGENTS.md AGENTS.md.new .agents/foundation/LICENSE .agents/foundation/NOTICE.md .agents/foundation/licenses \
+    .agents/skills/development .agents/skills/review .agents/skills/foundation-review
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md CLAUDE.md.new .claude/skills/review .claude/skills/foundation-review ;;
+    project) set -- "$@" .claude/skills/review .claude/skills/foundation-review ;;
+    none) ;;
+    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+  esac
+  printf '@AGENTS.md\n@AGENTS.local.md\n' > "$TEMP/new-adapter"
+  git diff --name-only --no-renames --diff-filter=d HEAD -- "$@" > "$TEMP/changed"
+  git ls-files --others -- "$@" >> "$TEMP/changed"
+  while read -r f; do
+    case "$f" in
+      .claude/skills/foundation-review)
+        test "$(readlink "$f")" = ../../.agents/skills/foundation-review || { echo "STOP: unexpected change: $f" >&2; exit 1; }
+        continue ;;
+      AGENTS.md|AGENTS.md.new) new="$STAGE/AGENTS.md" ;;
+      CLAUDE.md|CLAUDE.md.new) new="$TEMP/new-adapter" ;;
+      .agents/foundation/*) new="$STAGE/${f#.agents/foundation/}" ;;
+      *) new="$STAGE/${f#.agents/}" ;;
+    esac
+    if [ -L "$f" ] || [ ! -f "$f" ] || [ ! -f "$new" ]; then
+      echo "STOP: unexpected change: $f" >&2; exit 1
+    fi
+    if [ -s "$f" ]; then
+      head -c "$(($(wc -c < "$f")))" "$new" | cmp - "$f" || { echo "STOP: unexpected change: $f" >&2; exit 1; }
+    fi
+  done < "$TEMP/changed"
   mkdir "$TEMP/aborted"
-  git reset -q
-  set -- .agents/foundation/licenses .agents/skills/development .agents/skills/foundation-review AGENTS.md.new CLAUDE.md.new
-  if [ "$ADAPTER" != none ]; then set -- "$@" .claude/skills/foundation-review; fi
+  cp .agents/foundation/PIN.md "$TEMP/aborted/PIN.md"
+  git reset -q -- "$@" .agents/foundation/PIN.md
+  set -- AGENTS.md.new .agents/foundation/licenses .agents/skills/development .agents/skills/foundation-review
+  case "$ADAPTER" in
+    managed) set -- "$@" CLAUDE.md.new .claude/skills/foundation-review ;;
+    project) set -- "$@" .claude/skills/foundation-review ;;
+  esac
   for p in "$@"; do
     if [ -e "$p" ] || [ -L "$p" ]; then
       mv "$p" "$TEMP/aborted/$(printf '%s' "$p" | tr / _)"
     fi
   done
-  set -- AGENTS.md .agents/foundation .agents/skills/development .agents/skills/review
+  set -- AGENTS.md .agents/foundation/PIN.md .agents/foundation/LICENSE .agents/foundation/NOTICE.md \
+    .agents/foundation/licenses .agents/skills/development .agents/skills/review
   case "$ADAPTER" in
-    managed) set -- "$@" CLAUDE.md .claude/skills/development .claude/skills/review ;;
-    project) set -- "$@" .claude/skills/development .claude/skills/review ;;
-    none) ;;
-    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
+    managed) set -- "$@" CLAUDE.md .claude/skills/review ;;
+    project) set -- "$@" .claude/skills/review ;;
   esac
   git restore --source=HEAD --worktree -- "$@"
   git status --short --untracked-files=all --ignored
