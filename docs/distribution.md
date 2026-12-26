@@ -268,36 +268,35 @@ Expected symlink mode is 120000 where symlinks are used. Confirm that there are 
 
 Two checks with different purposes: the first covers the exported files before they are copied, the second the staged result in the consumer. Both derive the expectation from the source objects, compare raw bytes and only write below TEMP. They disable content filters, line-ending conversion and personal Git settings for the comparison: a configured clean filter would otherwise be executed and could hide a difference.
 
-**Exported files.** Compares a staging directory with its revision: bytes, modes, missing and extra files. During an update, run it a second time for `$OLD_REV`, `$OLD_STAGE` and the old skill names:
+**Exported files.** Compares a staging directory with its revision: bytes, modes, missing and extra files. An update uses it for the new export only:
 
 ```sh
 (
   set -eu
-  CHECK_REV=$REV
-  CHECK_DIR=$STAGE
-  git -C "$SOURCE" ls-tree -r "$CHECK_REV" -- AGENTS.md LICENSE NOTICE.md licenses \
+  git -C "$SOURCE" ls-tree -r "$REV" -- AGENTS.md LICENSE NOTICE.md licenses \
     skills/development skills/foundation-review > "$TEMP/export-inventory"
   mkdir -p "$SOURCE/info"
   echo '* -text -filter -ident -working-tree-encoding' > "$SOURCE/info/attributes"
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_INDEX_FILE="$TEMP/export-index"
   git -C "$SOURCE" read-tree --empty
   git -C "$SOURCE" update-index --index-info < "$TEMP/export-inventory"
-  git --git-dir="$SOURCE" --work-tree="$CHECK_DIR" diff --no-ext-diff --name-status --exit-code
-  extra=$(git --git-dir="$SOURCE" --work-tree="$CHECK_DIR" ls-files --others)
+  git --git-dir="$SOURCE" --work-tree="$STAGE" diff --no-ext-diff --name-status --exit-code
+  extra=$(git --git-dir="$SOURCE" --work-tree="$STAGE" ls-files --others)
   test -z "$extra" || { echo "STOP: unexpected files: $extra" >&2; exit 1; }
-  echo "OK: $CHECK_DIR matches $CHECK_REV"
+  echo "OK: $STAGE matches $REV"
 )
 ```
 
-**Staged snapshot.** Run it at the consumer root after staging, or after committing with a clean worktree. It builds the expected files in a temporary repository that uses the consumer's object format, so equal IDs mean equal bytes. It covers staged bytes, modes, links, adapter, missing and extra files, the managed fields of the staged PIN.md, and the worktree. Only the first `set --` line names the skills, in the order used in PIN.md. The managed PIN.md fields are read from the index, notes and other lines stay project-owned; the loop over the skills replaces each name by its consumer paths:
+**Staged snapshot.** Run it at the consumer root after staging, or after committing with a clean worktree. An update also runs it before replacing anything, with the old names and `CHECK_REV=$OLD_REV`. It builds the expected files in a temporary repository that uses the consumer's object format, so equal IDs mean equal bytes. It covers staged bytes, modes, links, adapter, missing and extra files, the managed fields of the staged PIN.md, and the worktree. Only the first `set --` line names the skills, in the order used in PIN.md. The managed PIN.md fields are read from the index, notes and other lines stay project-owned; the loop over the skills replaces each name by its consumer paths:
 
 ```sh
 (
   set -eu
   set -- development foundation-review
+  CHECK_REV=$REV
   PIN=.agents/foundation/PIN.md
   case "$ADAPTER" in managed|project|none) ;; *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;; esac
-  test "$(git -C "$SOURCE" rev-parse --verify "${REV}^{commit}")" = "$REV" || { echo "STOP: revision mismatch" >&2; exit 1; }
+  test "$(git -C "$SOURCE" rev-parse --verify "${CHECK_REV}^{commit}")" = "$CHECK_REV" || { echo "STOP: revision mismatch" >&2; exit 1; }
   EXP=$(mktemp -d "$TEMP/expected.XXXXXX")
   isolated_git() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git "$@"; }
   isolated_git init -q --template= --object-format="$(git rev-parse --show-object-format)" "$EXP"
@@ -306,7 +305,7 @@ Two checks with different purposes: the first covers the exported files before t
   names=$(printf ', %s' "$@")
   names=${names#, }
   {
-    echo "- Revision: $REV"
+    echo "- Revision: $CHECK_REV"
     echo "- Object format: $(git -C "$SOURCE" rev-parse --show-object-format)"
     echo "- Skills: $names"
     if [ "$ADAPTER" = managed ]; then echo "- Managed Claude adapter: CLAUDE.md"; fi
@@ -316,13 +315,13 @@ Two checks with different purposes: the first covers the exported files before t
   grep -E '^- (Revision|Object format|Skills|Managed Claude adapter|Managed Claude skill links):' "$EXP/$PIN" |
     LC_ALL=C sort | diff "$EXP.pin" - || { echo "STOP: staged PIN.md fields" >&2; exit 1; }
   for p in AGENTS.md LICENSE NOTICE.md licenses; do
-    git -C "$SOURCE" cat-file -e "${REV}:${p}"
+    git -C "$SOURCE" cat-file -e "${CHECK_REV}:${p}"
   done
-  git -C "$SOURCE" ls-tree -r "$REV" -- AGENTS.md LICENSE NOTICE.md licenses > "$EXP.inventory"
+  git -C "$SOURCE" ls-tree -r "$CHECK_REV" -- AGENTS.md LICENSE NOTICE.md licenses > "$EXP.inventory"
   for s in "$@"; do
     shift
-    git -C "$SOURCE" cat-file -e "${REV}:skills/${s}/SKILL.md"
-    git -C "$SOURCE" ls-tree -r "$REV" -- "skills/$s" >> "$EXP.inventory"
+    git -C "$SOURCE" cat-file -e "${CHECK_REV}:skills/${s}/SKILL.md"
+    git -C "$SOURCE" ls-tree -r "$CHECK_REV" -- "skills/$s" >> "$EXP.inventory"
     set -- "$@" ".agents/skills/$s"
     if [ "$ADAPTER" != none ]; then
       ln -s "../../.agents/skills/$s" "$EXP/.claude/skills/$s"
@@ -354,11 +353,13 @@ Two checks with different purposes: the first covers the exported files before t
   extra=$(git ls-files --others -- "$@")
   test -z "$extra" || { echo "STOP: untracked or ignored files: $extra" >&2; exit 1; }
   test -z "$endings" || echo "ASSESS: worktree line endings differ: $endings"
-  echo "OK: staged snapshot matches $REV"
+  echo "OK: staged snapshot matches $CHECK_REV"
 )
 ```
 
-Any nonzero status blocks the change. `ASSESS` lists worktree files that differ from the staged bytes only by a carriage return at line ends. Accept them only after verifying that this is an expected checkout conversion (for example `core.autocrlf` or `eol` attributes); record it instead of editing the files. Worktree content changed by any other filter is a difference; there is no exception for it. The check compares only the names it is given: files of a skill that is no longer selected are covered by the preflight and removal checks of the [update](#update-an-existing-snapshot), not here. It does not replace content review. The isolation applies to these comparisons; ordinary commands such as `git add` and `git status` still use the consumer's configuration.
+Any nonzero status blocks the change. `ASSESS` lists worktree files that differ from the staged bytes only by a carriage return at line ends. Accept them only after verifying that this is an expected checkout conversion (for example `core.autocrlf` or `eol` attributes); record it instead of editing the files. Worktree content changed by any other filter is a difference; there is no exception for it. The check compares only the names it is given: files of a skill that is no longer selected are covered by the preflight and removal checks of the [update](#update-an-existing-snapshot), not here. It does not replace content review. It does not check the Source and Release lines of PIN.md: compare them by hand with the approved source URL and tag.
+
+Only these comparisons are isolated. Ordinary commands in this guide, such as `git status`, `git diff`, `git add` and `git commit`, use the operator's and the consumer's Git configuration and can run its hooks and filters. Work only in a consumer whose configuration you trust.
 
 ## Update an existing snapshot
 
@@ -371,28 +372,12 @@ OLD_REV='<full commit ID from PIN.md>'
 REV='<approved new full commit ID>'
 TEMP=$(mktemp -d)
 SOURCE="$TEMP/foundation.git"
-OLD_STAGE="$TEMP/old-snapshot"
 STAGE="$TEMP/snapshot"
 ADAPTER=managed
 echo "TEMP=$TEMP"
 ```
 
-2. Run the clone, verification and export blocks of initial steps 3 and 4 for the new revision; never fetch foundation objects into the consumer. Then verify and export the old revision with the **old** selection:
-
-```sh
-(
-  set -eu
-  grep -qxF -e "- Revision: $OLD_REV" .agents/foundation/PIN.md || { echo "STOP: PIN.md does not name OLD_REV" >&2; exit 1; }
-  test "$(grep '^- Skills: ' .agents/foundation/PIN.md)" = "- Skills: development, review" || { echo "STOP: old selection differs from PIN.md" >&2; exit 1; }
-  test "$(git -C "$SOURCE" rev-parse --verify "${OLD_REV}^{commit}")" = "$OLD_REV" || { echo "STOP: revision mismatch" >&2; exit 1; }
-  git -C "$SOURCE" archive --format=tar --output="$TEMP/old.tar" "$OLD_REV" \
-    AGENTS.md LICENSE NOTICE.md licenses skills/development skills/review
-  mkdir "$OLD_STAGE"
-  tar -xf "$TEMP/old.tar" -C "$OLD_STAGE"
-)
-```
-
-   Verify both staging directories with the exported-files block of the [byte check](#byte-check).
+2. Run the clone, verification and export blocks of initial steps 3 and 4 for the new revision and verify the export with the exported-files block of the [byte check](#byte-check). Never fetch foundation objects into the consumer. The old revision needs no export: step 4 compares with its objects in the same clone.
 
 3. Inspect the source delta (including removed paths, changed license texts and references), not just the tag or changelog. It includes this procedure, because the managed adapter content is defined here and not in a separate source file:
 
@@ -402,33 +387,18 @@ git -C "$SOURCE" diff "$OLD_REV" "$REV" -- AGENTS.md LICENSE NOTICE.md licenses 
 
    Review changed material for admission, security, privacy, licensing and scope. Follow the procedure as of the new revision (`git -C "$SOURCE" show "${REV}:docs/distribution.md"`). If the documented adapter content changed, update managed adapters in the same commit; for a project-owned CLAUDE.md, agree on the changed imports.
 
-4. Check the entire existing managed content for local drift against the old staging directory. List every managed skill and link. The expected CLAUDE.md content is the one documented when the old snapshot was installed; if it was the former single import, use `printf '@AGENTS.md\n'` here:
+4. Check the existing managed content for local drift. This step is mandatory: run the staged-snapshot block of the [byte check](#byte-check) with its first lines changed to the **old** selection and revision:
 
-```sh
-(
-  set -eu
-  modes=$(git ls-files -s -- AGENTS.md .agents/foundation .agents/skills/development .agents/skills/review)
-  if printf '%s\n' "$modes" | grep -v '^100644 '; then echo "STOP: unexpected mode" >&2; exit 1; fi
-  diff "$OLD_STAGE/AGENTS.md" AGENTS.md
-  diff "$OLD_STAGE/LICENSE" .agents/foundation/LICENSE
-  diff "$OLD_STAGE/NOTICE.md" .agents/foundation/NOTICE.md
-  diff -r "$OLD_STAGE/licenses" .agents/foundation/licenses
-  diff -r "$OLD_STAGE/skills/development" .agents/skills/development
-  diff -r "$OLD_STAGE/skills/review" .agents/skills/review
-  case "$ADAPTER" in
-    managed|project)
-      if [ "$ADAPTER" = managed ]; then
-        printf '@AGENTS.md\n@AGENTS.local.md\n' | cmp - CLAUDE.md
-      fi
-      test "$(readlink .claude/skills/development)" = ../../.agents/skills/development || { echo "STOP: development link" >&2; exit 1; }
-      test "$(readlink .claude/skills/review)" = ../../.agents/skills/review || { echo "STOP: review link" >&2; exit 1; } ;;
-    none) ;;
-    *) echo "STOP: ADAPTER must be managed, project or none" >&2; exit 1 ;;
-  esac
-)
+```text
+  set -- development review
+  CHECK_REV=$OLD_REV
 ```
 
-   The block uses plain `diff`, because `git diff --no-index` applies configured clean filters and can hide drift. Where the consumer applies checkout conversion, decide drift with the staged-snapshot block of the [byte check](#byte-check), using OLD_REV as REV, the old skill names and the PIN.md fields and adapter documented at that time. Also inspect ignored/untracked entries; do not rely on diff alone. Do not overwrite or delete unexpected local edits; migrate intentional extensions to project-owned paths with agreement, or defer the update. Land any such migration separately before the dedicated update commit (in a separate PR if squash merging), preserving content and establishing the agreed baseline before repeating preflight.
+   It stops if the old selection differs from PIN.md, or if staged bytes, worktree bytes or modes, links, adapter or extra files differ from OLD_REV. A clean `git status` does not replace it: a configured filter or `core.fileMode=false` can hide drift. Continue only after it ends with `OK` and without `ASSESS`. The replacement overwrites converted files and step 7 compares raw bytes, so repeat the update in a checkout without line-ending conversion if `ASSESS` appears.
+
+   The block expects the PIN.md fields and adapter documented here. For a snapshot installed under an earlier version of this procedure, change only the lines that differed then: for the former single import, use `printf '@AGENTS.md\n'` (for a project-owned CLAUDE.md, only `@AGENTS.md` in the import loop); if PIN.md had no object format, remove that `echo` line.
+
+   Do not overwrite or delete unexpected local edits; migrate intentional extensions to project-owned paths with agreement, or defer the update. Land any such migration separately before the dedicated update commit (in a separate PR if squash merging), preserving content and establishing the agreed baseline before repeating preflight.
 
 5. Replace the managed content. The block first checks the old and new paths, then moves old directories to TEMP instead of deleting them. It switches AGENTS.md and a managed CLAUDE.md last, each by renaming a complete new file over the old one, so a contract and adapter are present at every point. It stages nothing:
 
