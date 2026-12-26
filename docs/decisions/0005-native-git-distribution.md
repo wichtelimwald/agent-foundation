@@ -1,6 +1,6 @@
 # 0005 — Native Git distribution
 
-Status: Accepted (direction); implementation not yet validated.
+Status: Accepted (direction); Claude Code adapter updated after phase 6 validation; release and other harnesses pending.
 
 ## Context
 
@@ -24,6 +24,22 @@ Keep the unchanged materialized foundation contract separate from project-owned 
 
 Prefer the bare clone even for newly created repositories with matching formats: its incremental cost is expected to be small for this Markdown collection, while one workflow removes the format prerequisite and keeps source objects separate. The actual cost and reliability are phase 6 validation topics. See Git's [object formats](https://git-scm.com/docs/git-init), [fetch](https://git-scm.com/docs/git-fetch), [clone](https://git-scm.com/docs/git-clone), [attributes](https://git-scm.com/docs/gitattributes) and [remote archives](https://git-scm.com/docs/git-archive); [commit-pinned GitHub archives](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives) are one example.
 
-Copier can help with template updates and local customization. A specialized agent package manager can provide dependency resolution and harness deployment. Neither is justified before a concrete need. Native Git reduces dependencies but leaves selection and drift to be validated. A managed section in AGENTS.md or a generated combined file would avoid a model-driven local-file read but introduce replacement or generation logic and drift risks. Separate files have clear ownership and minimal update conflicts; loading the local file depends on the harness and agent following the instruction. If a target cannot reliably honor it, reconsider a composed file or supported static adapter for that target before migration.
+Copier can help with template updates and local customization. A specialized agent package manager can provide dependency resolution and harness deployment. Neither is justified before a concrete need. Native Git reduces dependencies but leaves selection and drift to be validated. A managed section in AGENTS.md or a generated combined file would avoid a model-driven local-file read but introduce replacement or generation logic and drift risks. Separate files have clear ownership and minimal update conflicts. Without a harness import, loading the local file depends on the agent following the instruction. If a target cannot reliably honor it, reconsider a composed file or supported static adapter for that target before migration.
 
 Validate the approach against the [practical verification cases](../distribution.md#harness-verification-phase-6) before releasing or migrating consumers. Revisit Copier or another tool only if an actual limitation warrants it.
+
+## Update: Claude Code adapter imports the local file (phase 6)
+
+Phase 6 tested new sessions of Claude Code in the Claude desktop app (version 2.1.358, Sonnet 5.6) with synthetic consumers ([evidence](https://github.com/wichtelimwald/agent-foundation/pull/9)). With the one-line adapter `@AGENTS.md`, the contract was always loaded, but the agent did not reliably read AGENTS.local.md: the same question once ignored the local rule and once applied it. With an additional `@AGENTS.local.md` import, the local rules were part of the loaded instructions in every run, were loaded once, and a missing file was skipped without error.
+
+Decision: the managed Claude Code adapter imports both AGENTS.md and AGENTS.local.md, as described in the [distribution procedure](../distribution.md). The contract keeps its read instruction for harnesses without such imports. The local file stays project-owned and is not copied.
+
+Alternatives considered:
+
+- Rely on the contract's read instruction alone. No adapter change, but not deterministic in the target harness.
+- Broaden the contract trigger (for example to questions about the repository). It may raise the rate, but it remains model-driven and changes the shared contract for every harness.
+- A composed or generated root file. Deterministic, but it brings back generation, replacement and drift logic.
+
+Consequences: a static, tool-free adapter with deterministic loading in Claude Code. A missing or misnamed local file is not reported by the harness. The adapter now names a project-owned path. Existing consumers would update the managed adapter with their next foundation update; none exist yet.
+
+Reconsider if Claude Code changes its import semantics (for example, a missing import becomes an error, or files are loaded twice), if an unreadable local file is skipped silently where the contract requires a report, or if a target harness offers a supported native way to load AGENTS.local.md.
