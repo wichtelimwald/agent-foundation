@@ -1,6 +1,6 @@
 # 0007 — Initial skill scope
 
-Status: Accepted (direction); individual content and distribution review pending.
+Status: Accepted; initial generic and optional content reviewed ([#3](https://github.com/wichtelimwald/agent-foundation/pull/3), [#5](https://github.com/wichtelimwald/agent-foundation/pull/5)); bounded selected-skill distribution and harness evidence in [#8](https://github.com/wichtelimwald/agent-foundation/issues/8), not validation of all optional skills' behavior.
 
 ## Context
 
@@ -16,7 +16,7 @@ Optional design and accessibility skills are candidates for selective distributi
 
 ProjectAtlas and Graphify are useful optional candidates but not approved runtime dependencies. Test their isolated local operation, data flows, delegation, telemetry and installation boundaries before proposing adoption. Graphify semantic extraction and external providers are out of scope for the initial offline candidate. Security-bounty guidance requires further review.
 
-## Phase 4 refinement (accepted direction, implementation review pending)
+## Phase 4 refinement (accepted direction; implementation reviewed in #5)
 
 Refine the original optional-skill decision: Ponytail Audit remains unchanged at a reviewed newer upstream pin, but is an optional local reference of `foundation-review`, not a separately discoverable skill. Its scope has expanded to quality, safety, scale and complexity. Keep the complete generic review method independently usable so upstream removals or missing references cannot weaken it; accept bounded overlap only when a deeper audit calls for the reference. Review upstream updates before changing the pin. No runtime fetch or automatic update.
 
