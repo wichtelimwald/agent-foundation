@@ -1,6 +1,6 @@
 # 0005 — Native Git distribution
 
-Status: Accepted (direction); Claude Code adapter updated after phase 6 validation; release and other harnesses pending.
+Status: Accepted (direction); Claude Code adapter updated after phase 6 validation. Bounded Codex desktop and direct repository-tool chat evidence recorded in [#8](https://github.com/wichtelimwald/agent-foundation/issues/8); first release and consumer migration require separate approval.
 
 ## Context
 
