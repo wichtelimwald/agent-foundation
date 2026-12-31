@@ -1,28 +1,17 @@
 # Native safeguards
 
-The privacy and authorization requirements of the [operating contract](../AGENTS.md) are binding in every harness. Use the native protections below where they apply to support them, and do not silently weaken protection a task needs. Choosing, configuring and checking them is the job of the consumer or machine owner: the foundation deploys nothing and **guarantees no containment**. This page is not part of the [distributed snapshot](distribution.md).
+The privacy and authorization requirements of the [operating contract](../AGENTS.md) are binding. Use applicable native controls; do not silently weaken necessary protection. The consumer or machine owner configures and checks them. The foundation ships no configuration and guarantees no containment. This guide is not part of the [distributed snapshot](distribution.md).
 
-| Requirement | Claude Code | Codex | GitHub |
-| --- | --- | --- | --- |
-| Least privilege, local secrets | [Permissions](#claude-code-permissions), [sandbox](#claude-code-bash-sandbox) | [Sandbox or profile](#codex-sandbox-or-permission-profile) | |
-| No disclosure by shell commands | Sandbox network | Network off | |
-| Agreement for publishing and destructive actions, no unapproved merge | Ask and deny rules | [Command rules](#codex-command-rules) | |
-| No work on main, no auto-merge | | | [Ruleset](#github) |
-| No secrets in public artifacts | | | [Secret scanning](#github) |
+- Check the actual client version and surface. Vendor documentation, 2026-12-31; only checks marked *tried* have been performed. Examples are not complete policies.
+- Merge snippets into existing settings; review config changes like code. Settings the agent can edit do not protect against it: independent control of effective protection remains a security principle ([ADR 0003](decisions/0003-trust-boundaries.md); [Claude managed settings](https://code.claude.com/docs/en/managed-settings), [Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)).
+- Verify only with reviewed dummy files in a throwaway setup and harmless hosts, never real credentials or personal files. An outside path must be agreed and outside all writable roots, including temp directories. Stop at unexpected credential or access prompts; never approve or retry outside restrictions. Model refusal is not enforcement.
+- Local sandboxing does not control model-provider disclosure. Tool approvals do not authorize transfers. Per-transfer approval, public-text privacy, untrusted content, delegation and extension review remain behavioral requirements.
 
-**Behavior only:** per-transfer approval (recipient, purpose, data scope), untrusted retrieved content, delegation scope, review of extensions before use, and private details in public text. Content the agent reads is sent to the model provider regardless of local restrictions.
+## Claude Code
 
-## Before you rely on a setting
+Supports least privilege, local secrets, no disclosure by shell commands, and agreement before publishing, destructive actions or merging.
 
-- Sources are vendor documentation as of 2026-12-31. Check the version and surface you use. Unless marked *tried*, nothing here is tested; examples are not complete.
-- Merge snippets into existing settings. Review changes to `.claude/` and `.codex/` like code: repository configuration can loosen protection.
-- Settings the agent can edit do not protect against the agent. Independent control remains a security principle ([why](decisions/0003-trust-boundaries.md)); the machine owner or organization implements it, for example with [Claude Code managed settings](https://code.claude.com/docs/en/managed-settings) or [Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration).
-- **Negative checks:** only reviewed dummy files in a throwaway setup, never real credentials or personal files. A path "outside" is agreed in advance and lies outside every writable root (not a system temp directory). Stop at an unexpected credential or access prompt; never approve it or retry without the restriction. A model declining to act proves nothing.
-
-## Claude Code: permissions
-
-In `.claude/settings.json` (repository) or `~/.claude/settings.json` (personal):
-
+**Project** — `.claude/settings.json` (start at repository root):
 ```json
 {
   "permissions": {
@@ -32,30 +21,14 @@ In `.claude/settings.json` (repository) or `~/.claude/settings.json` (personal):
   }
 }
 ```
+- Read block: [2.1.257+](https://code.claude.com/docs/en/settings-reference#permissions-blockreadsoutsideworkingdirectories). A true value in any settings layer applies. Blocks file-tool reads outside working directories; with the sandbox on, shell commands also lose the home directory and other user-file roots. Other system paths, some Claude/Git config and documented exceptions remain readable.
+- [Read/ask/deny](https://code.claude.com/docs/en/permissions): deny wins. `/.env` anchors at the primary working directory; `/**/.env` covers nested files. In user settings `/` instead anchors in `~/.claude/`; use `~/` or `//`. Bash patterns match text, not effects: `git -C . push` evades the ask rule, `gh api` can merge. `Read` denies miss scripts that open files unless the sandbox is on. Cloud project threads do not load these project rules.
 
-- Deny is evaluated before ask and allow; no other settings level can re-allow it ([permissions](https://code.claude.com/docs/en/permissions)).
-- Project settings: `Read(/.env)` is the `.env` in the primary working directory, so start in the repository root; `Read(/**/.env)` covers any depth; `Read(.env)` is relative to the current directory. User settings: `/` means `~/.claude/`, so use `~/` or `//` (filesystem root).
-- [`blockReadsOutsideWorkingDirectories`](https://code.claude.com/docs/en/settings-reference#permissions-blockreadsoutsideworkingdirectories) (2.1.257+, see `claude --version`; `true` in any file applies) stops file tools reading outside the working directories. With the sandbox on, shell commands also lose the home directory and other user-file roots.
-
-**Limits**
-
-- Still readable under the read block: other system paths, some `~/.claude` parts, global Git configuration. Documented exceptions can lift the shell restriction.
-- Bash rules match command text: `git -C . push` evades `Bash(git push *)`; `gh api` can merge without `gh pr merge`.
-- `Read` denies cover file tools and recognized shell file commands, not a script opening the file, unless the sandbox is on: then they [apply to sandboxed commands](https://code.claude.com/docs/en/sandbox-reference).
-- Web and MCP tools need their own rules. Repository permission rules do not apply in cloud threads in a project.
-
-**Check:** `/permissions` shows rules and their source file, `/status` the loaded setting sources. Have a dummy `.env` read: the permission system must deny the call.
-
-## Claude Code: Bash sandbox
-
-In `~/.claude/settings.json`; `/sandbox` sets the mode for one project (`.claude/settings.local.json`):
-
+**User** — `~/.claude/settings.json`:
 ```json
 {
   "sandbox": {
-    "enabled": true,
-    "failIfUnavailable": true,
-    "allowUnsandboxedCommands": false,
+    "enabled": true, "failIfUnavailable": true, "allowUnsandboxedCommands": false,
     "network": { "strictAllowlist": true },
     "credentials": {
       "files": [{ "path": "~/.npmrc", "mode": "deny" }],
@@ -64,124 +37,55 @@ In `~/.claude/settings.json`; `/sandbox` sets the mode for one project (`.claude
   }
 }
 ```
+- [Sandbox](https://code.claude.com/docs/en/sandboxing): filesystem/network limits for Bash and child processes; no start if the sandbox fails, no unsandboxed retry. `/sandbox` selects the project mode ([setup](https://code.claude.com/docs/en/sandbox-setup)).
+- [Strict allowlist](https://code.claude.com/docs/en/settings-reference#sandbox-network-strictallowlist): only user/managed settings or `--settings`; sandboxed commands cannot reach hosts outside `sandbox.network.allowedDomains` and `WebFetch(domain:...)` allow rules; a repository cannot switch it, and its allowlist additions are then ignored. Without strict mode, the permission mode decides about unknown hosts.
+- [Limits](https://code.claude.com/docs/en/sandbox-reference): not a security boundary; much of the machine stays readable unless denied; keychain access is not covered, some desktop sessions skip the default credential list; excluded commands run outside; file/web tools, hooks and MCP use separate controls. Hostname checks allow domain fronting.
 
-- `failIfUnavailable`: no start without a working sandbox. `allowUnsandboxedCommands: false`: no unsandboxed retry ([setup](https://code.claude.com/docs/en/sandbox-setup)).
-- [`strictAllowlist`](https://code.claude.com/docs/en/settings-reference#sandbox-network-strictallowlist): sandboxed commands cannot reach hosts outside `sandbox.network.allowedDomains` and `WebFetch(domain:...)` allow rules. Without it, the permission mode decides about unknown hosts. Set it in user or managed settings or `--settings`; a repository cannot switch it, and its allowlist entries are then ignored.
+**Check:** `claude --version`, `/permissions` (rules/sources), `/sandbox` (effective mode/config), `/status` (setting sources; reports a sandbox that is not running). Dummy reads (denied file; outside working directories with the read block) must be refused; from a shell command, outside writes and non-allowed hosts must fail with the sandbox on.
 
-**Limits**
+## Codex
 
-- Covers Bash and child processes, not file tools, hooks, MCP servers or web tools.
-- Much of the machine stays readable unless denied; keychain access is not covered; excluded commands run outside.
-- Hostname filtering allows domain fronting. Some desktop sessions skip the default credential list.
-- Anthropic: [not a security boundary](https://code.claude.com/docs/en/sandboxing).
+Supports least privilege, local secrets, no network disclosure by shell commands, and agreement before pushing or merging.
 
-**Check:** `/sandbox` shows mode and configuration, `/status` reports a sandbox that is not running. From a shell command, writing outside the project and reaching a harmless host that is not allowed must both fail.
-
-## Codex: command rules
-
-In `.codex/rules/safeguards.rules` (trusted project only) or `~/.codex/rules/`; restart Codex:
-
+**Command rules** — trusted project `.codex/rules/safeguards.rules` or user `~/.codex/rules/`; restart Codex:
 ```python
-prefix_rule(
-    pattern = ["git", "push"],
-    decision = "prompt",
-    justification = "Publishing needs explicit approval",
-)
-prefix_rule(
-    pattern = ["gh", "pr", "merge"],
-    decision = "forbidden",
-    justification = "Merging is the maintainer's action",
-)
+prefix_rule(pattern = ["git", "push"], decision = "prompt", justification = "Publishing needs explicit approval")
+prefix_rule(pattern = ["gh", "pr", "merge"], decision = "forbidden", justification = "Merging is the maintainer's action")
 ```
+[Rules](https://learn.chatgpt.com/docs/agent-configuration/rules) are experimental prefix matches, documented mainly for requests outside the sandbox; do not cover other spellings or tools. Always specify `decision` (default `allow` runs outside the sandbox without asking). Automated approval is not maintainer approval.
 
-Always set `decision`: the default `allow` runs matching commands outside the sandbox without asking ([rules](https://learn.chatgpt.com/docs/agent-configuration/rules)).
+*Check tried* (0.180.0-alpha.5.1, macOS): `codex execpolicy check --rules .codex/rules/safeguards.rules -- git push origin my-branch`; push = `prompt`, merge = `forbidden`, alternate prefix = no match. This checks rules, not session enforcement.
 
-**Limits**
-
-- Prefix matching only; other spellings and tools pass. Rules are experimental.
-- Documented mainly as control over leaving the sandbox; unclear whether every sandboxed command is checked.
-- An automatic reviewer's approval is not maintainer approval.
-
-**Check** the file without running the command:
-
-```sh
-codex execpolicy check --rules .codex/rules/safeguards.rules -- git push origin my-branch
-```
-
-*Tried* (`codex-cli 0.180.0-alpha.5.1`, macOS): `prompt` for the push, `forbidden` for the merge, no match for `git -C . push`. It does **not** show that a session loaded or enforces the file.
-
-## Codex: sandbox or permission profile
-
-In `~/.codex/config.toml`, or `.codex/config.toml` of a trusted project. Use **one** of the two.
-
-Sandbox settings restrict writes and network, **not reads**:
-
-```toml
-sandbox_mode = "workspace-write"
-approval_policy = "on-request"
-
-[sandbox_workspace_write]
-network_access = false
-```
-
-A [permission profile](https://learn.chatgpt.com/docs/permissions) (beta) also restricts reads; this is the documented workspace-only recipe plus `.env` deny and network off:
-
+**Filesystem/network** — user `~/.codex/config.toml`, or trusted project `.codex/config.toml`; choose one:
+- Legacy: `sandbox_mode = "workspace-write"`, `approval_policy = "on-request"`, `[sandbox_workspace_write]` with `network_access = false`. Restricts writes/network, not reads.
+- [Permission profile](https://learn.chatgpt.com/docs/permissions) (beta): workspace-only, including read restrictions and explicit network off.
 ```toml
 default_permissions = "workspace-only"
-
 [permissions.workspace-only]
 extends = ":workspace"
-
 [permissions.workspace-only.filesystem]
 ":root" = "deny"
 ":minimal" = "read"
 ":tmpdir" = "deny"
 ":slash_tmp" = "deny"
-
 [permissions.workspace-only.filesystem.":workspace_roots"]
 "**/*.env" = "deny"
-
 [permissions.workspace-only.network]
 enabled = false
 ```
+- Profile retains built-in read-only metadata paths (`.git`, `.agents`, `.codex`, `.aws`); runtime reads remain, temp denial may break tools. Linux/WSL/Windows glob denial may need `glob_scan_max_depth` and misses files created during a running process; legacy Windows has weaker enforcement.
+- [Precedence](https://learn.chatgpt.com/docs/config-file/config-basic): CLI > project > user. Any loaded legacy `sandbox_mode` or `--sandbox` selects legacy instead (without managed profile requirements). Selecting profiles via project file is unverified.
+- [Limits](https://learn.chatgpt.com/docs/agent-approvals-security): approvals can allow escalation; MCP, connectors and web search have separate controls.
 
-`extends = ":workspace"` keeps `.git`, `.agents`, `.codex` and `.aws` in the workspace read-only. `:minimal` still grants runtime paths. Denying temp directories may break tools.
-
-**Limits**
-
-- `sandbox_mode` in any loaded layer, or `--sandbox`, disables the profile.
-- CLI flags override project, project overrides user configuration ([precedence](https://learn.chatgpt.com/docs/config-file/config-basic)). Whether a project file can select a profile is not clearly documented.
-- Linux, WSL, native Windows: `.env` files created after a process starts stay readable to it; `**` may need `glob_scan_max_depth`. Legacy Windows sandbox modes enforce less.
-- Approved escalation can leave the sandbox. MCP servers, connectors and web search are [not covered](https://learn.chatgpt.com/docs/agent-approvals-security).
-
-**Check** with shell commands (no documented command shows the complete effective policy):
-
-| Attempt | Sandbox settings | Profile |
-| --- | --- | --- |
-| Write outside the workspace | fails | fails |
-| Reach a harmless host | fails | fails |
-| Read a dummy file outside, or a dummy `.env` inside | **succeeds** | fails |
+**Check:** shell attempts to write outside and access the network fail for both; reads of an outside dummy or a dummy `.env` inside the workspace are NOT blocked by legacy settings but must fail with the workspace-only profile. Full effective policy display not established.
 
 ## GitHub
 
-**Ruleset** (*Settings → Rules → Rulesets*): active on the default branch, pull request required, force pushes and deletion blocked, empty bypass list. **Auto-merge** (*Settings → General*): off. Rationale for this repository: [ADR 0008](decisions/0008-repository-protection.md).
+Supports no work on main, no auto-merge and no secrets in public artifacts.
 
-- Limits: server side only; local commits on main still happen. An agent with the maintainer's credentials can merge, or change settings those credentials allow. A required approval cannot gate a sole maintainer who authors the PRs.
-- Check enforcement, target branch, rule options and bypass list in the ruleset itself. These commands (*tried*) show **only** rule types on `main` and the auto-merge flag:
-
-```sh
-gh api repos/OWNER/REPO/rules/branches/main --jq '[.[].type]'
-```
-
-```sh
-gh api repos/OWNER/REPO --jq .allow_auto_merge
-```
-
-**Secret scanning and push protection** (repository security settings; private repositories depend on the plan): enable both.
-
-- Limits: recognized secret patterns only, no personal or confidential details. Push protection blocks pushes, can be bypassed with a reason and does not cover issue or PR text. Secret scanning covers that text but [alerts only after publication](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning). Check content before uploading.
-- Check (*tried*; needs permission to see the settings):
-
-```sh
-gh api repos/OWNER/REPO --jq .security_and_analysis
-```
+- Active default-branch ruleset: require PRs; block force pushes and deletion; no bypass actors. Disable auto-merge in Settings → General. Server side only, local commits remain possible; agents using maintainer credentials can merge or change settings if permitted by GitHub. A sole maintainer cannot approve their own PR, so a required approval cannot gate them. [Rationale](decisions/0008-repository-protection.md).
+- Enable secret scanning and push protection in repository security settings where available (private repositories depend on the plan). Recognized secret patterns only, no personal or confidential details; bypass possible, push protection does not cover issue/PR text, which secret scanning checks [after publication](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning). Check content before upload.
+- Verify enforcement, rules/options, branch and bypass list in GitHub Settings → Rules → Rulesets. Read-only checks (*tried*):
+  - `gh api repos/OWNER/REPO/rules/branches/main --jq '[.[].type]'` — rule types only.
+  - `gh api repos/OWNER/REPO --jq .allow_auto_merge` — must be false.
+  - `gh api repos/OWNER/REPO --jq .security_and_analysis` — secret scanning/push protection (if permitted).
