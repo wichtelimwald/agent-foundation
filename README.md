@@ -9,7 +9,7 @@ The foundation is a small, versioned collection of Markdown guidance, not an age
 | Location | Purpose |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Always-on operating contract |
-| [docs/native-safeguards.md](docs/native-safeguards.md) | Optional native controls for some contract rules, with limits and checks |
+| [docs/native-safeguards.md](docs/native-safeguards.md) | Native settings that support the contract's privacy and authorization requirements, with limits and checks |
 | [docs/decisions/](docs/decisions/) | Decision rationale and consequences; consult when relevant |
 | [NOTICE.md](NOTICE.md) | Provenance, licensing and review status of external influences and adopted material |
 | [LICENSE](LICENSE) | License of original foundation content |
