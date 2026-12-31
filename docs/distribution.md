@@ -365,42 +365,17 @@ Only these comparisons are isolated. Ordinary commands in this guide, such as `g
 
 ### Update request and default target
 
-A request such as `Please update Agent Foundation` asks to prepare a consumer update PR with the procedure below; it does not authorize a merge. Take the source, skill selection and adapters from the consumer's `.agents/foundation/PIN.md`. Stop if the source is not the expected foundation repository or the selection would have to change.
-
-The default target is the current head of the source's protected `main`, not a release tag. An explicitly requested revision takes precedence. Release tags are optional labels. Resolve the default once, before step 1 creates the update branch:
-
-```sh
-OLD_REV='<full commit ID from PIN.md>'
-TEMP=$(mktemp -d)
-SOURCE="$TEMP/foundation.git"
-echo "TEMP=$TEMP"
-```
-
-```sh
-git clone --bare --no-tags https://github.com/wichtelimwald/agent-foundation.git "$SOURCE" &&
-  REV=$(git -C "$SOURCE" rev-parse --verify 'refs/heads/main^{commit}') &&
-  echo "REV=$REV"
-```
-
-```sh
-(
-  set -eu
-  test "$REV" != "$OLD_REV" || { echo "STOP: already up to date, change nothing" >&2; exit 1; }
-  git -C "$SOURCE" merge-base --is-ancestor "$OLD_REV" "$REV" || { echo "STOP: pinned revision is not an ancestor of main" >&2; exit 1; }
-)
-```
-
-Keep that exact commit for the whole update, even if `main` moves. If it equals the pinned revision, report that and finish without changes. A pinned revision outside the history of `main` needs a decision, because the update could silently drop changes. Then continue with step 1: keep TEMP, SOURCE, OLD_REV and REV, set only STAGE and ADAPTER, and skip the clone in step 2. The request covers this target and the recorded selection; all preflight, review, verification, privacy and approval gates still apply. There is no continuous tracking.
+A request such as `Please update Agent Foundation` asks to prepare a consumer update PR with the procedure below; it does not authorize a merge. Source, skill selection and adapters come from the consumer's `.agents/foundation/PIN.md`; stop if the source is unexpected or the selection would have to change. The default target is the current head of the source's protected `main`, not a release tag; release tags are optional labels. An explicitly requested revision takes precedence. All preflight, review, verification, privacy and approval gates apply. There is no continuous tracking.
 
 ### Procedure
 
 An update replaces the complete managed content with the new revision. Replacing everything, not only what seems to have changed, avoids missed and obsolete files; unchanged files do not appear in the diff. The operating contract and its adapter stay in place until their replacements take over, and the consumer-owned PIN.md is edited, not replaced. The example updates `development` and replaces `review` with its renamed successor `foundation-review`. In every block, use the old names for the old revision and the new names for the new one.
 
-1. Start from the intended consumer base with a clean worktree. Read PIN.md for the old revision, selection and adapters. Determine the new revision and selection: an update request fixes both as described above, otherwise agree on them. With an unchanged selection, old and new names are identical and the rename steps of the examples do not apply. Create the branch as in initial step 3, for example `docs/foundation-update`, and set the variables. REV and STAGE mean the **new** revision, so initial blocks can be reused:
+1. Start from the intended consumer base with a clean worktree. Read PIN.md for the source, old revision, selection and adapters. An update request keeps the recorded selection; otherwise agree on revision and selection. With an unchanged selection, old and new names are identical and the rename steps of the examples do not apply. Set the variables; do not create a branch yet. REV and STAGE mean the **new** revision, so initial blocks can be reused. Confirm that the printed TEMP path is absolute and outside the consumer worktree:
 
 ```sh
 OLD_REV='<full commit ID from PIN.md>'
-REV='<new full commit ID>'
+REV=''   # explicitly requested or agreed full commit ID; empty for the default target
 TEMP=$(mktemp -d)
 SOURCE="$TEMP/foundation.git"
 STAGE="$TEMP/snapshot"
@@ -408,7 +383,20 @@ ADAPTER=managed
 echo "TEMP=$TEMP"
 ```
 
-2. Run the clone, verification and export blocks of initial steps 3 and 4 for the new revision and verify the export with the exported-files block of the [byte check](#byte-check). Never fetch foundation objects into the consumer. The old revision needs no export: step 4 compares with its objects in the same clone.
+2. Run the clone block of initial step 3; the recorded source must match its URL. Then resolve the target in that clone:
+
+```sh
+(
+  set -eu
+  new=$REV
+  if [ -z "$new" ]; then new=$(git -C "$SOURCE" rev-parse --verify 'refs/heads/main^{commit}'); fi
+  test "$new" != "$OLD_REV" || { echo "STOP: already at $new, nothing to update" >&2; exit 1; }
+  test -n "$REV" || git -C "$SOURCE" merge-base --is-ancestor "$OLD_REV" "$new" || { echo "STOP: $OLD_REV is not an ancestor of main" >&2; exit 1; }
+  echo "REV=$new"
+)
+```
+
+   If the revision is unchanged, report that, create no branch, change nothing and clean up TEMP according to local cleanup policy. A pinned revision that is not an ancestor of `main` needs a decision, because the default update could silently drop changes. Otherwise set REV to the printed commit and keep it, even if `main` moves. Create the update branch with the branch block of initial step 3, using a name such as `docs/foundation-update`. Then run the verification and export blocks of initial steps 3 and 4 and verify the export with the exported-files block of the [byte check](#byte-check). Never fetch foundation objects into the consumer. The old revision needs no export: step 4 compares with its objects in the same clone.
 
 3. Inspect the source delta (including removed paths, changed license texts and references), not just the tag or changelog. It includes this procedure, because the managed adapter content is defined here and not in a separate source file:
 
