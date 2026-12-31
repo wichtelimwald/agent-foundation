@@ -363,13 +363,44 @@ Only these comparisons are isolated. Ordinary commands in this guide, such as `g
 
 ## Update an existing snapshot
 
-An update replaces the complete managed content with the new revision. Replacing everything, not only what seems to have changed, avoids missed and obsolete files; unchanged files do not appear in the diff. The operating contract and its adapter stay in place until their replacements take over, and the consumer-owned PIN.md is edited, not replaced. The example updates `development` and replaces `review` with its renamed successor `foundation-review`. In every block, use the old names for the old revision and the new names for the new one.
+### Update request and default target
 
-1. Start from the intended consumer base with a clean worktree. Read PIN.md for the old revision, selection and adapters. Agree on the new revision and selection. Create the branch as in initial step 3, for example `docs/foundation-update`, and set the variables. REV and STAGE mean the **new** revision, so initial blocks can be reused:
+A request such as `Please update Agent Foundation` asks to prepare a consumer update PR with the procedure below; it does not authorize a merge. Take the source, skill selection and adapters from the consumer's `.agents/foundation/PIN.md`. Stop if the source is not the expected foundation repository or the selection would have to change.
+
+The default target is the current head of the source's protected `main`, not a release tag. An explicitly requested revision takes precedence. Release tags are optional labels. Resolve the default once, before step 1 creates the update branch:
 
 ```sh
 OLD_REV='<full commit ID from PIN.md>'
-REV='<approved new full commit ID>'
+TEMP=$(mktemp -d)
+SOURCE="$TEMP/foundation.git"
+echo "TEMP=$TEMP"
+```
+
+```sh
+git clone --bare --no-tags https://github.com/wichtelimwald/agent-foundation.git "$SOURCE" &&
+  REV=$(git -C "$SOURCE" rev-parse --verify 'refs/heads/main^{commit}') &&
+  echo "REV=$REV"
+```
+
+```sh
+(
+  set -eu
+  test "$REV" != "$OLD_REV" || { echo "STOP: already up to date, change nothing" >&2; exit 1; }
+  git -C "$SOURCE" merge-base --is-ancestor "$OLD_REV" "$REV" || { echo "STOP: pinned revision is not an ancestor of main" >&2; exit 1; }
+)
+```
+
+Keep that exact commit for the whole update, even if `main` moves. If it equals the pinned revision, report that and finish without changes. A pinned revision outside the history of `main` needs a decision, because the update could silently drop changes. Then continue with step 1: keep TEMP, SOURCE, OLD_REV and REV, set only STAGE and ADAPTER, and skip the clone in step 2. The request covers this target and the recorded selection; all preflight, review, verification, privacy and approval gates still apply. There is no continuous tracking.
+
+### Procedure
+
+An update replaces the complete managed content with the new revision. Replacing everything, not only what seems to have changed, avoids missed and obsolete files; unchanged files do not appear in the diff. The operating contract and its adapter stay in place until their replacements take over, and the consumer-owned PIN.md is edited, not replaced. The example updates `development` and replaces `review` with its renamed successor `foundation-review`. In every block, use the old names for the old revision and the new names for the new one.
+
+1. Start from the intended consumer base with a clean worktree. Read PIN.md for the old revision, selection and adapters. Determine the new revision and selection: an update request fixes both as described above, otherwise agree on them. With an unchanged selection, old and new names are identical and the rename steps of the examples do not apply. Create the branch as in initial step 3, for example `docs/foundation-update`, and set the variables. REV and STAGE mean the **new** revision, so initial blocks can be reused:
+
+```sh
+OLD_REV='<full commit ID from PIN.md>'
+REV='<new full commit ID>'
 TEMP=$(mktemp -d)
 SOURCE="$TEMP/foundation.git"
 STAGE="$TEMP/snapshot"
@@ -518,7 +549,7 @@ git -C "$SOURCE" diff "$OLD_REV" "$REV" -- AGENTS.md LICENSE NOTICE.md licenses 
 
    Before retrying, compare the status with the one from step 1 and start with a new TEMP.
 
-6. Edit the managed metadata in PIN.md (revision, object format, release, skills, adapter and links) and keep all consumer-owned notes. Check that only the intended lines changed:
+6. Edit the managed metadata in PIN.md (revision, object format, release, skills, adapter and links) and keep all consumer-owned notes. Remove a release label that does not name the new revision. If only non-distributed files changed in the source, the verified diff may consist of PIN.md alone. Check that only the intended lines changed:
 
 ```sh
 git diff -- .agents/foundation/PIN.md

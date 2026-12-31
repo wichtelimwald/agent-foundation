@@ -8,7 +8,7 @@ Consumers need selective, reproducible updates of rules and skills while preserv
 
 ## Decision
 
-Start with native Git and open file conventions (AGENTS.md and SKILL.md). Use versioned releases (Semantic Versioning) and pin consumers to exact revisions. Commit materialized content; consumer-owned update PRs are reviewed and never auto-merged. Do not maintain a central consumer list. Prefer static harness adapters over executable tooling.
+Start with native Git and open file conventions (AGENTS.md and SKILL.md). Pin consumers to exact revisions; releases (Semantic Versioning) are optional labels (see the update on the default target below). Commit materialized content; consumer-owned update PRs are reviewed and never auto-merged. Do not maintain a central consumer list. Prefer static harness adapters over executable tooling.
 
 Keep the unchanged materialized foundation contract separate from project-owned local rules. Use a consumer-owned selection and pin, and carry the full small notice set to avoid broken references and per-skill bookkeeping. Use one manual Git-only workflow with a temporary bare source clone: isolation keeps foundation Git objects out of the consumer's object store and removes the requirement for matching Git object formats. No generator, updater script or permanent extra checkout. The [distribution procedure](../distribution.md) is the canonical operational description.
 
@@ -43,3 +43,13 @@ Alternatives considered:
 Consequences: a static, tool-free adapter with deterministic loading in Claude Code. A missing or misnamed local file is not reported by the harness. The adapter now names a project-owned path. Existing consumers would update the managed adapter with their next foundation update; none exist yet.
 
 Reconsider if Claude Code changes its import semantics (for example, a missing import becomes an error, or files are loaded twice), if an unreadable local file is skipped silently where the contract requires a report, or if a target harness offers a supported native way to load AGENTS.local.md.
+
+## Update: one-request consumer update from main (2026-12-31)
+
+Decision ([#20](https://github.com/wichtelimwald/agent-foundation/issues/20)): for an explicit request to update a consumer, the default target is the current head of the source's protected `main`, resolved once to an exact commit. An explicitly requested revision takes precedence. The [distribution procedure](../distribution.md#update-request-and-default-target) defines the request and its gates.
+
+Alternative: default to the latest release tag. It adds a release step before reviewed changes reach consumers.
+
+Consequences: a short request is sufficient; the target can contain unreleased changes, so the source delta review and [repository protection](0008-repository-protection.md) matter. No continuous tracking or automatic merge.
+
+Reconsider if `main` loses its protection or a consumer needs release-only updates.

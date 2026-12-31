@@ -26,3 +26,5 @@ Apply the operating contract's simplicity order. For shared behavior, inspect si
 Inspect the actual diff for needless concepts, files, dependencies and duplicated mechanisms. Run focused checks and relevant broader regression checks using the repository's existing commands. Report pre-existing failures separately from introduced failures; do not claim a green suite from a partial run.
 
 Check final evidence against requirements and remaining risks; consult foundation-review if available. Record the actual revision, results and remaining unverified behavior in the PR. For tasks requiring local execution by the maintainer, provide a complete bounded command sequence and request the relevant results together.
+
+Prefer native automatic deletion of merged working branches; preserve explicitly designated reference branches and verify local work before cleanup.
