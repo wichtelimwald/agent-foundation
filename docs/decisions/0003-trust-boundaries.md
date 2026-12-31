@@ -15,3 +15,7 @@ Apply the trust and approval gates in the operating contract before any transfer
 Trusting a skill or its vendor documentation alone is insufficient. Broad standing consent reduces friction but risks unexpected disclosure. Explicit gates and isolation cost some convenience while preserving control. No tool is cleared merely by a static review.
 
 Revisit implementation controls when a concrete tool or harness is proposed; never weaken the boundary implicitly.
+
+## Native controls (2026-12-31)
+
+Independent control of the effective security configuration, outside the agent's influence, remains a security principle. It is not an implementation requirement for the foundation. The foundation [documents native controls and their limits](../native-safeguards.md); it ships no configuration or enforcement and claims no containment. Launchers, hooks, separate accounts, VMs and a containment test harness were considered in [#17](https://github.com/wichtelimwald/agent-foundation/issues/17) and are not pursued because the foundation is guidance, not an agent runtime. Consumers therefore remain responsible for their own technical protection. Reconsider if the foundation starts to ship executable components or a concrete consumer need cannot be met with native controls.
