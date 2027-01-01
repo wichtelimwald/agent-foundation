@@ -1,6 +1,6 @@
 ---
 name: continuity
-description: Use when resuming interrupted work, preparing a handover, writing a handoff or prompt for another agent, or capturing durable lessons; recover verified state from canonical sources without duplicating it.
+description: Use when resuming interrupted work, preparing a handover, creating or revising any prompt for another agent or a specific model, or capturing durable lessons; recover verified state from canonical sources without duplicating it.
 license: MIT
 ---
 
@@ -27,10 +27,14 @@ license: MIT
 
 For recurring problems, check existing issues before proposing a new one. Record the observed failure, impact, evidence and suggested improvement in the owning repository. Keep confidential context out of public reports, including upstream issues. When an improvement is approved and implemented at its canonical location, close the issue rather than maintaining a second knowledge store.
 
+## Write or revise a model-targeted prompt
+
+Whenever a prompt is meant for a known or intended model, with or without a handoff, read [model-specific prompting](references/model-prompting.md) and apply the section for that version and harness to the prompt text. Take the target from the available context; ask only if it is undetermined and would change the prompt.
+
 ## Pause or hand over
 
 Check that the relevant PR describes the real state and unresolved findings, and that material decisions or changes are recorded. Update a stable handover only when the entry point, ownership, blocker or next action changes in a way not evident from the linked sources. Replace obsolete state; do not append routine status snapshots. A PR link and next action can suffice.
 
-For an agent handoff that a person will start, apply the state check in Resume step 1. Name the verified repository or directory and branch or PR, fresh or existing chat, harness, exact model and version, and a supported effort level proportionate to the task. Keep the existing model when continuing a chat unless a material benefit justifies switching. Provide one copy-ready, outcome-oriented prompt tailored to that target and keep these settings outside it. Link canonical context, consult current model-specific guidance when relevant, and state material unverified facts rather than guessing.
+For an agent handoff that a person will start, apply the state check in Resume step 1. Name the verified repository or directory and branch or PR, fresh or existing chat, harness, exact model and version, and a supported effort level proportionate to the task. Keep the existing model when continuing a chat unless a material benefit justifies switching. Provide one copy-ready, outcome-oriented prompt tailored to that target and keep these settings outside it. Link canonical context and state material unverified facts rather than guessing.
 
 Recheck validation after relevant changes.

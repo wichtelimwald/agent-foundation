@@ -31,3 +31,7 @@ Revisit when a concrete consumer need or evaluation evidence justifies a new ski
 ## Phase 6 update: `review` renamed to `foundation-review`
 
 In Claude Code a project skill named `review` replaced the built-in `/review` command in consumers (phase 6, T6 in [#9](https://github.com/wichtelimwald/agent-foundation/pull/9)). Rename the skill and its directory to `foundation-review` so that native review functions stay available and generic names do not collide with harness commands or other skills. Do not add an alias: it would bring the collision back and create a second name to maintain. Content and scope are unchanged; consumers select and link `foundation-review` instead. Prefer distinctive names for future foundation skills whose generic names may collide with harness commands.
+
+## Model-specific prompting reference
+
+Ship reviewed per-version prompt recommendations as an on-demand reference of `continuity` ([#4](https://github.com/wichtelimwald/agent-foundation/issues/4)), not as a separate skill or in the always-loaded contract. A pointer to vendor documentation alone would leave every agent to repeat the research. The cost is dated content: entries carry a review date and sources, and are corrected through reviewed PRs when real use or a new relevant version shows a need, without routine vendor research. Reconsider the location if prompts are regularly written without `continuity` being loaded.
